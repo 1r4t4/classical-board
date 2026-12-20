@@ -3,15 +3,16 @@ extends RefCounted
 ## Local, single-device game session.
 ##
 ## Owns the board and the current selection, applies moves through the
-## injected [MoveRules], and turns square presses (mouse click or touch) into
-## selections and moves. A future network session can expose the same API
-## while delegating [method try_move] to a server.
+## injected [MoveRules], and turns user actions into selections and moves:
+## a square press (click or tap) moves a single piece, while dragging a
+## square moves its whole stack. A future network session can expose the
+## same API while delegating [method try_move] to a server.
 
 ## Emitted after any change to the board or the selection.
 signal state_changed
 
-## Result of pressing a square.
-enum PressOutcome {
+## Result of a user action (square press or stack drag).
+enum ActionOutcome {
 	IGNORED,
 	SELECTED,
 	DESELECTED,
@@ -69,9 +70,9 @@ func reset() -> void:
 ## Without a selection, selects the top piece of the square. Pressing the
 ## square of the selected piece walks down its stack and then deselects.
 ## Pressing any other square moves the selected piece there.
-func press_square(coord: Vector2i) -> PressOutcome:
+func press_square(coord: Vector2i) -> ActionOutcome:
 	if not BoardCoord.is_inside(coord):
-		return PressOutcome.IGNORED
+		return ActionOutcome.IGNORED
 	if not has_selection():
 		return _select_top_piece(coord)
 	if _board.get_piece_position(_selected_piece_id) == coord:
@@ -80,11 +81,26 @@ func press_square(coord: Vector2i) -> PressOutcome:
 
 
 ## Clears the current selection, if any.
-func cancel_selection() -> PressOutcome:
+func cancel_selection() -> ActionOutcome:
 	if not has_selection():
-		return PressOutcome.IGNORED
+		return ActionOutcome.IGNORED
 	_set_selection(Piece.NO_ID)
-	return PressOutcome.DESELECTED
+	return ActionOutcome.DESELECTED
+
+
+## Moves the whole stack at [param origin] to [param destination], keeping
+## its order on top of any pieces already there.
+##
+## Dropping back on the origin or dragging an empty square is ignored. An
+## accepted move clears the selection.
+func drag_stack(origin: Vector2i, destination: Vector2i) -> ActionOutcome:
+	var stack: PackedInt32Array = _board.get_stack_at(origin)
+	if stack.is_empty() or origin == destination:
+		return ActionOutcome.IGNORED
+	if try_move(Move.new(stack, origin, destination)) != MoveRules.Verdict.ACCEPTED:
+		return ActionOutcome.REJECTED
+	_set_selection(Piece.NO_ID)
+	return ActionOutcome.MOVED
 
 
 ## Validates [param move] with the session rules and applies it when
@@ -92,7 +108,7 @@ func cancel_selection() -> PressOutcome:
 func try_move(move: Move) -> MoveRules.Verdict:
 	_last_verdict = _rules.validate(_board, move)
 	if _last_verdict == MoveRules.Verdict.ACCEPTED:
-		_board.relocate_piece(move.piece_id, move.destination)
+		_board.relocate_pieces(move.piece_ids, move.destination)
 	state_changed.emit()
 	return _last_verdict
 
@@ -105,35 +121,35 @@ func _create_board() -> BoardState:
 
 
 ## Selects the top piece at [param coord], if any.
-func _select_top_piece(coord: Vector2i) -> PressOutcome:
+func _select_top_piece(coord: Vector2i) -> ActionOutcome:
 	var top_piece_id: int = _board.get_top_piece_id(coord)
 	if top_piece_id == Piece.NO_ID:
-		return PressOutcome.IGNORED
+		return ActionOutcome.IGNORED
 	_set_selection(top_piece_id)
-	return PressOutcome.SELECTED
+	return ActionOutcome.SELECTED
 
 
 ## Selects the piece right below the current selection at [param coord], or
 ## clears the selection when the bottom of the stack was already selected.
-func _select_next_in_stack(coord: Vector2i) -> PressOutcome:
+func _select_next_in_stack(coord: Vector2i) -> ActionOutcome:
 	var stack: PackedInt32Array = _board.get_stack_at(coord)
 	var selected_index: int = stack.find(_selected_piece_id)
 	if selected_index <= 0:
 		_set_selection(Piece.NO_ID)
-		return PressOutcome.DESELECTED
+		return ActionOutcome.DESELECTED
 	_set_selection(stack[selected_index - 1])
-	return PressOutcome.SELECTED
+	return ActionOutcome.SELECTED
 
 
 ## Moves the selected piece to [param destination] and clears the selection
 ## when the move is accepted.
-func _move_selected_piece(destination: Vector2i) -> PressOutcome:
+func _move_selected_piece(destination: Vector2i) -> ActionOutcome:
 	var origin: Vector2i = _board.get_piece_position(_selected_piece_id)
-	var move: Move = Move.new(_selected_piece_id, origin, destination)
+	var move: Move = Move.single(_selected_piece_id, origin, destination)
 	if try_move(move) != MoveRules.Verdict.ACCEPTED:
-		return PressOutcome.REJECTED
+		return ActionOutcome.REJECTED
 	_set_selection(Piece.NO_ID)
-	return PressOutcome.MOVED
+	return ActionOutcome.MOVED
 
 
 ## Updates the selection and notifies listeners.

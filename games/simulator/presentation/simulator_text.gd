@@ -5,7 +5,7 @@ extends RefCounted
 ## Centralized here so they can later be moved to Godot translation files.
 
 const TITLE: String = "Simulador de Tabuleiro"
-const INSTRUCTIONS: String = "Clique em uma peça para selecioná-la e depois em qualquer casa para movê-la. Peças podem ser empilhadas. Clique de novo na mesma casa para alternar entre as peças da pilha. Botão direito ou Esc cancela a seleção."
+const INSTRUCTIONS: String = "Clique em uma peça e depois em qualquer casa para mover só a peça de cima. Arraste para mover a pilha inteira. Clique de novo na mesma casa para alternar entre as peças da pilha. Botão direito ou Esc cancela a seleção."
 const RESET_BUTTON: String = "Reiniciar"
 const READY_STATUS: String = "Selecione uma peça."
 const DESELECTED_STATUS: String = "Seleção cancelada."
@@ -13,6 +13,8 @@ const RESET_STATUS: String = "Tabuleiro reiniciado."
 
 const VERDICT_MESSAGES: Dictionary[MoveRules.Verdict, String] = {
 	MoveRules.Verdict.ACCEPTED: "Movimento aceito.",
+	MoveRules.Verdict.EMPTY_MOVE: "Nenhuma peça para mover.",
+	MoveRules.Verdict.DUPLICATE_PIECE: "A mesma peça aparece mais de uma vez no movimento.",
 	MoveRules.Verdict.UNKNOWN_PIECE: "Peça desconhecida.",
 	MoveRules.Verdict.ORIGIN_MISMATCH: "A peça não está mais na casa de origem.",
 	MoveRules.Verdict.OUT_OF_BOUNDS: "Destino fora do tabuleiro.",
@@ -33,6 +35,16 @@ static func moved_status(piece_id: int, coord: Vector2i, stack_height: int) -> S
 	if stack_height > 1:
 		return "Peça %d movida para %s (pilha com %d peças)." % [piece_id, notation, stack_height]
 	return "Peça %d movida para %s." % [piece_id, notation]
+
+
+## Returns the status shown after dragging a stack of [param piece_count]
+## pieces to [param coord], where the stack now has [param stack_height]
+## pieces.
+static func stack_moved_status(piece_count: int, coord: Vector2i, stack_height: int) -> String:
+	var notation: String = BoardCoord.to_notation(coord)
+	if stack_height > piece_count:
+		return "Pilha de %d peças movida para %s (pilha com %d peças)." % [piece_count, notation, stack_height]
+	return "Pilha de %d peças movida para %s." % [piece_count, notation]
 
 
 ## Returns the message explaining [param verdict].

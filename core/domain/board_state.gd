@@ -22,10 +22,17 @@ func place_piece(piece: Piece, coord: Vector2i) -> void:
 ## Moves the piece [param piece_id] to the top of the stack at
 ## [param destination], removing it from its current stack.
 func relocate_piece(piece_id: int, destination: Vector2i) -> void:
-	assert(has_piece(piece_id), "Unknown piece id %d." % piece_id)
-	assert(BoardCoord.is_inside(destination), "Cannot move a piece outside the board.")
-	_remove_from_stack(piece_id, _positions[piece_id])
-	_push_onto_stack(piece_id, destination)
+	relocate_pieces(PackedInt32Array([piece_id]), destination)
+
+
+## Moves [param piece_ids] to the top of the stack at [param destination],
+## keeping their relative order (first id ends up lowest).
+func relocate_pieces(piece_ids: PackedInt32Array, destination: Vector2i) -> void:
+	assert(BoardCoord.is_inside(destination), "Cannot move pieces outside the board.")
+	for piece_id: int in piece_ids:
+		assert(has_piece(piece_id), "Unknown piece id %d." % piece_id)
+		_remove_from_stack(piece_id, _positions[piece_id])
+		_push_onto_stack(piece_id, destination)
 
 
 ## Returns whether a piece with [param piece_id] is on the board.

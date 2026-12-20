@@ -4,14 +4,24 @@ extends Control
 ## as board coordinates.
 ##
 ## The view is passive: it renders whatever [GameSession] it is bound to and
-## never changes game state by itself.
+## never changes game state by itself. While a stack is being dragged it is
+## drawn under the pointer, but the board only changes once the game reacts
+## to [signal stack_dragged].
 
-## Emitted when the primary pointer (left click or touch) presses a square.
+## Emitted when the primary pointer (left click or tap) is pressed and
+## released without dragging. [param coord] is the square where the press
+## started.
 signal square_pressed(coord: Vector2i)
+
+## Emitted when the stack at [param origin] is dragged and dropped on
+## [param destination].
+signal stack_dragged(origin: Vector2i, destination: Vector2i)
 
 ## Emitted when the user asks to drop the current selection (right click).
 signal cancel_requested
 
+const DRAG_THRESHOLD_RATIO: float = 0.15
+const MIN_DRAG_THRESHOLD_PX: float = 6.0
 const PIECE_RADIUS_RATIO: float = 0.36
 const STACK_OFFSET_RATIO: float = 0.09
 const LIFT_OFFSET_RATIO: float = 0.14
@@ -23,6 +33,7 @@ const BADGE_RADIUS_RATIO: float = 0.15
 var _session: GameSession
 var _layout: BoardLayout = BoardLayout.new(Vector2.ZERO)
 var _hovered_coord: Vector2i = BoardCoord.NONE
+var _gesture: PointerGesture = PointerGesture.new()
 
 
 ## Binds the view to [param session] and redraws on every state change.
@@ -41,15 +52,15 @@ func _ready() -> void:
 	_on_resized()
 
 
-## Translates pointer events into board coordinates.
+## Translates pointer events into clicks, drags and hover updates.
 func _gui_input(event: InputEvent) -> void:
 	var mouse_button: InputEventMouseButton = event as InputEventMouseButton
-	if mouse_button != null and mouse_button.pressed:
-		_handle_mouse_press(mouse_button)
+	if mouse_button != null:
+		_handle_mouse_button(mouse_button)
 		return
 	var mouse_motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if mouse_motion != null:
-		_set_hovered_coord(_layout.coord_at(mouse_motion.position))
+		_handle_mouse_motion(mouse_motion)
 
 
 ## Clears the hover highlight when the pointer leaves the board.
@@ -75,16 +86,57 @@ func _on_resized() -> void:
 	queue_redraw()
 
 
-## Emits the signal matching the pressed mouse button.
-func _handle_mouse_press(mouse_button: InputEventMouseButton) -> void:
+## Starts or finishes a gesture with the left button and cancels with the
+## right button.
+func _handle_mouse_button(mouse_button: InputEventMouseButton) -> void:
 	if mouse_button.button_index == MOUSE_BUTTON_LEFT:
-		var coord: Vector2i = _layout.coord_at(mouse_button.position)
-		if coord != BoardCoord.NONE:
-			square_pressed.emit(coord)
+		if mouse_button.pressed:
+			_begin_gesture(mouse_button.position)
+		else:
+			_finish_gesture(mouse_button.position)
 		accept_event()
-	elif mouse_button.button_index == MOUSE_BUTTON_RIGHT:
+	elif mouse_button.button_index == MOUSE_BUTTON_RIGHT and mouse_button.pressed:
+		_gesture.cancel()
+		queue_redraw()
 		cancel_requested.emit()
 		accept_event()
+
+
+## Updates the hover highlight and the dragged stack position. A gesture
+## whose button release was missed (no button held anymore) is cancelled.
+func _handle_mouse_motion(mouse_motion: InputEventMouseMotion) -> void:
+	_set_hovered_coord(_layout.coord_at(mouse_motion.position))
+	if _gesture.is_active and (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+		_gesture.cancel()
+		queue_redraw()
+		return
+	if _gesture.update(mouse_motion.position):
+		queue_redraw()
+
+
+## Starts a gesture on the square under [param pointer_position]. Only squares that
+## hold pieces can be dragged.
+func _begin_gesture(pointer_position: Vector2) -> void:
+	var coord: Vector2i = _layout.coord_at(pointer_position)
+	if coord == BoardCoord.NONE:
+		return
+	var can_drag: bool = _session.get_board().get_stack_height(coord) > 0
+	var drag_threshold: float = maxf(_layout.square_size * DRAG_THRESHOLD_RATIO, MIN_DRAG_THRESHOLD_PX)
+	_gesture.begin(pointer_position, coord, can_drag, drag_threshold)
+
+
+## Ends the gesture at [param pointer_position] and emits a click or a drop.
+## Dropping outside the board cancels the drag.
+func _finish_gesture(pointer_position: Vector2) -> void:
+	var origin: Vector2i = _gesture.origin_coord
+	var kind: PointerGesture.Kind = _gesture.finish(pointer_position)
+	queue_redraw()
+	if kind == PointerGesture.Kind.CLICK:
+		square_pressed.emit(origin)
+	elif kind == PointerGesture.Kind.DRAG:
+		var destination: Vector2i = _layout.coord_at(pointer_position)
+		if destination != BoardCoord.NONE:
+			stack_dragged.emit(origin, destination)
 
 
 ## Updates the hovered square and redraws when it changes.
@@ -108,14 +160,25 @@ func _draw_squares() -> void:
 		draw_rect(_layout.square_rect(coord), color)
 
 
-## Highlights the selected piece's square and the hovered destination.
+## Highlights the square being moved from (dragged stack or selected piece)
+## and the hovered destination.
 func _draw_square_highlights() -> void:
-	if not _session.has_selection():
+	var active_coord: Vector2i = _active_origin_coord()
+	if active_coord == BoardCoord.NONE:
 		return
-	var selected_coord: Vector2i = _session.get_board().get_piece_position(_session.get_selected_piece_id())
-	draw_rect(_layout.square_rect(selected_coord), BoardTheme.SELECTED_SQUARE)
-	if _hovered_coord != BoardCoord.NONE and _hovered_coord != selected_coord:
+	draw_rect(_layout.square_rect(active_coord), BoardTheme.SELECTED_SQUARE)
+	if _hovered_coord != BoardCoord.NONE and _hovered_coord != active_coord:
 		draw_rect(_layout.square_rect(_hovered_coord), BoardTheme.HOVER_SQUARE)
+
+
+## Returns the square of the dragged stack, else the square of the selected
+## piece, else [constant BoardCoord.NONE].
+func _active_origin_coord() -> Vector2i:
+	if _gesture.is_dragging:
+		return _gesture.origin_coord
+	if _session.has_selection():
+		return _session.get_board().get_piece_position(_session.get_selected_piece_id())
+	return BoardCoord.NONE
 
 
 ## Draws file letters below the board and rank numbers on its left.
@@ -131,38 +194,64 @@ func _draw_coordinate_labels() -> void:
 		_draw_centered_text(font, font_size, str(index + 1), rank_center, BoardTheme.LABEL)
 
 
-## Draws every stack of pieces on the board.
+## Draws every stack of pieces on the board, with the dragged stack (if any)
+## following the pointer instead of resting on its square.
 func _draw_pieces() -> void:
 	var board: BoardState = _session.get_board()
 	for coord: Vector2i in board.get_occupied_coords():
+		if _gesture.is_dragging and coord == _gesture.origin_coord:
+			continue
 		_draw_stack(coord, board.get_stack_at(coord))
+	if _gesture.is_dragging:
+		_draw_dragged_stack(board.get_stack_at(_gesture.origin_coord))
 
 
-## Draws the pieces of one square from bottom to top, slightly offset so
-## stacked pieces stay visible, plus a badge with the stack height.
+## Draws the stack resting on [param coord] plus a badge with its height.
 ##
 ## The selected piece is drawn lifted above the stack so it stays visible
 ## even when it is not the top piece.
 func _draw_stack(coord: Vector2i, stack: PackedInt32Array) -> void:
 	var square: Rect2 = _layout.square_rect(coord)
-	var radius: float = _layout.square_size * PIECE_RADIUS_RATIO
-	var layer_offset: float = _layout.square_size * STACK_OFFSET_RATIO
 	var selected_piece_id: int = _session.get_selected_piece_id()
 	var resting_pieces: PackedInt32Array = stack.duplicate()
 	var holds_selection: bool = resting_pieces.has(selected_piece_id)
 	if holds_selection:
 		resting_pieces.remove_at(resting_pieces.find(selected_piece_id))
-	var visible_layers: int = mini(resting_pieces.size(), MAX_VISIBLE_STACK_LAYERS)
-	var base_center: Vector2 = square.get_center() + Vector2(0.0, layer_offset * maxi(visible_layers - 1, 0) / 2.0)
-	var first_visible_index: int = resting_pieces.size() - visible_layers
-	for index: int in range(first_visible_index, resting_pieces.size()):
-		var layer: int = index - first_visible_index
-		_draw_piece(resting_pieces[index], base_center - Vector2(0.0, layer_offset * layer), radius, false)
+	_draw_pile(square.get_center(), resting_pieces)
 	if holds_selection:
 		var lifted_center: Vector2 = square.get_center() - Vector2(0.0, _layout.square_size * LIFT_OFFSET_RATIO)
-		_draw_piece(selected_piece_id, lifted_center, radius, true)
+		_draw_piece(selected_piece_id, lifted_center, _piece_radius(), true)
 	if stack.size() > 1:
 		_draw_stack_badge(square, stack.size())
+
+
+## Draws the stack being dragged centered on the pointer, lifted above the
+## board with a ground shadow.
+func _draw_dragged_stack(stack: PackedInt32Array) -> void:
+	var pointer_center: Vector2 = _gesture.current_position
+	var ground_offset: Vector2 = Vector2(0.0, _layout.square_size * LIFT_OFFSET_RATIO)
+	draw_circle(pointer_center + ground_offset, _piece_radius(), BoardTheme.PIECE_SHADOW)
+	_draw_pile(pointer_center, stack)
+	if stack.size() > 1:
+		var square_extent: Vector2 = Vector2(_layout.square_size, _layout.square_size)
+		_draw_stack_badge(Rect2(pointer_center - square_extent / 2.0, square_extent), stack.size())
+
+
+## Draws [param pieces] (bottom to top) around [param center], each layer
+## slightly higher than the one below so stacked pieces stay visible.
+func _draw_pile(center: Vector2, pieces: PackedInt32Array) -> void:
+	var layer_offset: float = _layout.square_size * STACK_OFFSET_RATIO
+	var visible_layers: int = mini(pieces.size(), MAX_VISIBLE_STACK_LAYERS)
+	var base_center: Vector2 = center + Vector2(0.0, layer_offset * maxi(visible_layers - 1, 0) / 2.0)
+	var first_visible_index: int = pieces.size() - visible_layers
+	for index: int in range(first_visible_index, pieces.size()):
+		var layer: int = index - first_visible_index
+		_draw_piece(pieces[index], base_center - Vector2(0.0, layer_offset * layer), _piece_radius(), false)
+
+
+## Returns the radius of a piece disc for the current layout.
+func _piece_radius() -> float:
+	return _layout.square_size * PIECE_RADIUS_RATIO
 
 
 ## Draws a single piece disc with its id, with a highlight ring when

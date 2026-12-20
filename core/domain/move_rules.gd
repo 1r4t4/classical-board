@@ -9,6 +9,8 @@ extends RefCounted
 ## Outcome of validating a move.
 enum Verdict {
 	ACCEPTED,
+	EMPTY_MOVE,
+	DUPLICATE_PIECE,
 	UNKNOWN_PIECE,
 	ORIGIN_MISMATCH,
 	OUT_OF_BOUNDS,

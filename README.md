@@ -24,7 +24,8 @@ Controls:
 | Action | Input |
 | --- | --- |
 | Select the top piece of a square | Left click / tap |
-| Move the selected piece | Left click / tap on any other square |
+| Move only the selected piece | Left click / tap on any other square |
+| Move a whole stack (or a single piece) | Press, drag and drop on another square |
 | Walk down a stack, then deselect | Left click / tap the selected square again |
 | Cancel the selection | Right click or `Esc` |
 | Restore the initial position | **Reiniciar** button |

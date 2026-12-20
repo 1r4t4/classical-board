@@ -51,17 +51,43 @@ func test_rejects_destination_outside_board() -> void:
 
 ## Moves of pieces that are not on the board are rejected.
 func test_rejects_unknown_piece() -> void:
-	var move: Move = Move.new(99, ORIGIN, Vector2i(1, 1))
+	var move: Move = Move.single(99, ORIGIN, Vector2i(1, 1))
 	assert_int(_rules.validate(_board, move)).is_equal(MoveRules.Verdict.UNKNOWN_PIECE)
 
 
 ## Moves whose origin does not match the board are rejected.
 func test_rejects_stale_origin() -> void:
-	var move: Move = Move.new(PIECE_ID, Vector2i(3, 3), Vector2i(1, 1))
+	var move: Move = Move.single(PIECE_ID, Vector2i(3, 3), Vector2i(1, 1))
+	assert_int(_rules.validate(_board, move)).is_equal(MoveRules.Verdict.ORIGIN_MISMATCH)
+
+
+## Moving a whole stack together is accepted.
+func test_accepts_stack_move() -> void:
+	_board.place_piece(Piece.new(2), ORIGIN)
+	var move: Move = Move.new(PackedInt32Array([PIECE_ID, 2]), ORIGIN, Vector2i(5, 5))
+	assert_int(_rules.validate(_board, move)).is_equal(MoveRules.Verdict.ACCEPTED)
+
+
+## A move without pieces is rejected.
+func test_rejects_empty_move() -> void:
+	var move: Move = Move.new(PackedInt32Array(), ORIGIN, Vector2i(5, 5))
+	assert_int(_rules.validate(_board, move)).is_equal(MoveRules.Verdict.EMPTY_MOVE)
+
+
+## A move listing the same piece twice is rejected.
+func test_rejects_duplicate_piece() -> void:
+	var move: Move = Move.new(PackedInt32Array([PIECE_ID, PIECE_ID]), ORIGIN, Vector2i(5, 5))
+	assert_int(_rules.validate(_board, move)).is_equal(MoveRules.Verdict.DUPLICATE_PIECE)
+
+
+## A group move is rejected when any piece is not on the origin square.
+func test_rejects_group_move_with_piece_elsewhere() -> void:
+	_board.place_piece(Piece.new(2), Vector2i(6, 6))
+	var move: Move = Move.new(PackedInt32Array([PIECE_ID, 2]), ORIGIN, Vector2i(5, 5))
 	assert_int(_rules.validate(_board, move)).is_equal(MoveRules.Verdict.ORIGIN_MISMATCH)
 
 
 ## Validates moving the test piece from [constant ORIGIN] to
 ## [param destination].
 func _validate(destination: Vector2i) -> MoveRules.Verdict:
-	return _rules.validate(_board, Move.new(PIECE_ID, ORIGIN, destination))
+	return _rules.validate(_board, Move.single(PIECE_ID, ORIGIN, destination))
