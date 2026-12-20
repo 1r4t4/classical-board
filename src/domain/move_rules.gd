@@ -1,0 +1,20 @@
+@abstract
+class_name MoveRules
+extends RefCounted
+## Contract for deciding whether a [Move] is allowed on a [BoardState].
+##
+## Each game variant provides its own implementation, so the board, the
+## session and the presentation stay unchanged when rules evolve.
+
+## Outcome of validating a move.
+enum Verdict {
+	ACCEPTED,
+	UNKNOWN_PIECE,
+	ORIGIN_MISMATCH,
+	OUT_OF_BOUNDS,
+	SAME_SQUARE,
+}
+
+
+## Returns the [enum Verdict] for applying [param move] to [param board].
+@abstract func validate(board: BoardState, move: Move) -> Verdict
