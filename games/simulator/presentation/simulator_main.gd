@@ -1,4 +1,4 @@
-class_name Main
+class_name SimulatorMain
 extends Control
 ## Composition root of the simulator.
 ##
@@ -6,7 +6,7 @@ extends Control
 ## view and translates press outcomes into status messages.
 
 @onready var _board_view: BoardView = %BoardView
-@onready var _hud: Hud = %Hud
+@onready var _hud: SimulatorHud = %Hud
 
 var _session: GameSession
 
@@ -42,7 +42,7 @@ func _on_cancel_requested() -> void:
 ## Restores the initial position.
 func _on_reset_requested() -> void:
 	_session.reset()
-	_hud.show_status(UiText.RESET_STATUS)
+	_hud.show_status(SimulatorText.RESET_STATUS)
 
 
 ## Shows the status message for [param outcome]. [param moving_piece_id] is
@@ -52,11 +52,11 @@ func _report_outcome(outcome: GameSession.PressOutcome, moving_piece_id: int) ->
 	match outcome:
 		GameSession.PressOutcome.SELECTED:
 			var selected_id: int = _session.get_selected_piece_id()
-			_hud.show_status(UiText.selected_status(selected_id, board.get_piece_position(selected_id)))
+			_hud.show_status(SimulatorText.selected_status(selected_id, board.get_piece_position(selected_id)))
 		GameSession.PressOutcome.MOVED:
 			var destination: Vector2i = board.get_piece_position(moving_piece_id)
-			_hud.show_status(UiText.moved_status(moving_piece_id, destination, board.get_stack_height(destination)))
+			_hud.show_status(SimulatorText.moved_status(moving_piece_id, destination, board.get_stack_height(destination)))
 		GameSession.PressOutcome.DESELECTED:
-			_hud.show_status(UiText.DESELECTED_STATUS)
+			_hud.show_status(SimulatorText.DESELECTED_STATUS)
 		GameSession.PressOutcome.REJECTED:
-			_hud.show_status(UiText.verdict_status(_session.get_last_verdict()))
+			_hud.show_status(SimulatorText.verdict_status(_session.get_last_verdict()))

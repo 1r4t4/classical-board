@@ -1,4 +1,4 @@
-class_name UiText
+class_name SimulatorText
 extends RefCounted
 ## User-facing texts of the simulator (Brazilian Portuguese).
 ##

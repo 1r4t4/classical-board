@@ -9,14 +9,14 @@ var _session: GameSession
 var _state_change_count: int
 
 
-## Creates a sandbox session and starts counting state notifications.
+## Creates a session on the fixture board and starts counting state notifications.
 func before_test() -> void:
-	_session = GameSession.new(SandboxMoveRules.new(), SandboxSetup.create_board)
+	_session = GameSession.new(AcceptInsideBoardRules.new(), _create_fixture_board)
 	_state_change_count = 0
 	_session.state_changed.connect(_on_state_changed)
 
 
-## The session starts with the sandbox position and no selection.
+## The session starts with the fixture position and no selection.
 func test_starts_with_initial_board_and_no_selection() -> void:
 	assert_bool(_session.has_selection()).is_false()
 	assert_int(_session.get_selected_piece_id()).is_equal(Piece.NO_ID)
@@ -140,7 +140,7 @@ func test_try_move_rejects_invalid_move_without_changing_board() -> void:
 
 ## A press that the rules reject keeps the selection so the user can retry.
 func test_rejected_press_keeps_selection() -> void:
-	var rejecting_session: GameSession = GameSession.new(RejectAllRules.new(), SandboxSetup.create_board)
+	var rejecting_session: GameSession = GameSession.new(RejectAllRules.new(), _create_fixture_board)
 	rejecting_session.press_square(PIECE_ONE_START)
 
 	var outcome: GameSession.PressOutcome = rejecting_session.press_square(Vector2i(3, 3))
@@ -178,6 +178,26 @@ func _stack_pieces_one_and_three_on_piece_two() -> void:
 ## Counts state change notifications.
 func _on_state_changed() -> void:
 	_state_change_count += 1
+
+
+## Builds a board with pieces 1 to 4 on a1, c1, e1 and g1.
+static func _create_fixture_board() -> BoardState:
+	var board: BoardState = BoardState.new()
+	var squares: Array[Vector2i] = [PIECE_ONE_START, PIECE_TWO_START, PIECE_THREE_START, Vector2i(6, 0)]
+	for index: int in squares.size():
+		board.place_piece(Piece.new(index + 1), squares[index])
+	return board
+
+
+## Test double that accepts any move whose destination is on the board.
+class AcceptInsideBoardRules:
+	extends MoveRules
+
+	## Accepts the move unless the destination is outside the board.
+	func validate(_board: BoardState, move: Move) -> Verdict:
+		if not BoardCoord.is_inside(move.destination):
+			return Verdict.OUT_OF_BOUNDS
+		return Verdict.ACCEPTED
 
 
 ## Test double that rejects every move.

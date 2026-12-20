@@ -1,4 +1,4 @@
-class_name Hud
+class_name SimulatorHud
 extends VBoxContainer
 ## Header with title, instructions, current status and the reset button.
 
@@ -13,11 +13,11 @@ signal reset_requested
 
 ## Fills the static texts and wires the reset button.
 func _ready() -> void:
-	_title_label.text = UiText.TITLE
-	_instructions_label.text = UiText.INSTRUCTIONS
-	_reset_button.text = UiText.RESET_BUTTON
+	_title_label.text = SimulatorText.TITLE
+	_instructions_label.text = SimulatorText.INSTRUCTIONS
+	_reset_button.text = SimulatorText.RESET_BUTTON
 	_reset_button.pressed.connect(reset_requested.emit)
-	show_status(UiText.READY_STATUS)
+	show_status(SimulatorText.READY_STATUS)
 
 
 ## Displays [param message] in the status line.
