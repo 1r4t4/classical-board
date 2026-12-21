@@ -35,27 +35,35 @@ func test_newly_completed_rows() -> void:
 	assert_that(rows).is_equal(PackedInt32Array([3]))
 
 
-## Each tower of a full row can advance straight or diagonally.
-func test_development_moves_from_full_row() -> void:
+## A full row with a row ahead of it offers a development option.
+func test_development_option_exists_with_row_ahead() -> void:
 	var board: BoardState = Boards.build(_full_row(1, [DARK]))
-
-	var moves: Array[Move] = TowerDevelopment.development_moves(board, DARK, PackedInt32Array([1]))
-
-	assert_int(moves.size()).is_equal(2 * 2 + 6 * 3)
-	for move: Move in moves:
-		assert_int(move.destination.y).is_equal(2)
+	assert_bool(TowerDevelopment.has_development_option(board, DARK, PackedInt32Array([1]))).is_true()
 
 
-## Towers on the far edge cannot advance, so no development move exists.
-func test_no_development_moves_on_far_edge() -> void:
+## Towers on the far edge have nowhere ahead to go.
+func test_no_development_option_on_far_edge() -> void:
 	var board: BoardState = Boards.build(_full_row(7, [DARK]))
-	assert_array(TowerDevelopment.development_moves(board, DARK, PackedInt32Array([7]))).is_empty()
+	assert_bool(TowerDevelopment.has_development_option(board, DARK, PackedInt32Array([7]))).is_false()
 
 
-## Forward squares point toward the opponent and stay on the board.
-func test_forward_squares_by_side() -> void:
-	assert_array(TowerDevelopment.forward_squares(Vector2i(0, 3), DARK)).contains_exactly_in_any_order([Vector2i(0, 4), Vector2i(1, 4)])
-	assert_array(TowerDevelopment.forward_squares(Vector2i(4, 3), LIGHT)).contains_exactly_in_any_order([Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2)])
+## A development move leaves a forced row and ends on any row ahead.
+func test_is_development_move() -> void:
+	var rows: PackedInt32Array = PackedInt32Array([2])
+
+	assert_bool(TowerDevelopment.is_development_move(_path_move(Vector2i(3, 2), [Vector2i(3, 3), Vector2i(3, 4), Vector2i(3, 5)]), DARK, rows)).is_true()
+	assert_bool(TowerDevelopment.is_development_move(_path_move(Vector2i(3, 2), [Vector2i(3, 3), Vector2i(3, 2), Vector2i(4, 3)]), DARK, rows)).is_true()
+	assert_bool(TowerDevelopment.is_development_move(_path_move(Vector2i(3, 2), [Vector2i(3, 3), Vector2i(3, 2), Vector2i(4, 2)]), DARK, rows)).is_false()
+	assert_bool(TowerDevelopment.is_development_move(_path_move(Vector2i(3, 1), [Vector2i(3, 2), Vector2i(3, 3), Vector2i(3, 4)]), DARK, rows)).is_false()
+	assert_bool(TowerDevelopment.is_development_move(_path_move(Vector2i(3, 2), [Vector2i(3, 1), Vector2i(3, 0), Vector2i(4, 0)]), LIGHT, rows)).is_true()
+
+
+## Rows ahead exist until the far edge of each side.
+func test_is_row_ahead() -> void:
+	assert_bool(TowerDevelopment.is_row_ahead(6, DARK)).is_true()
+	assert_bool(TowerDevelopment.is_row_ahead(7, DARK)).is_false()
+	assert_bool(TowerDevelopment.is_row_ahead(1, LIGHT)).is_true()
+	assert_bool(TowerDevelopment.is_row_ahead(0, LIGHT)).is_false()
 
 
 ## Returns stacks filling every square of [param row] with [param sides].
@@ -64,3 +72,10 @@ func _full_row(row: int, sides: Array) -> Dictionary:
 	for column: int in BoardCoord.BOARD_SIZE:
 		stacks[Vector2i(column, row)] = sides.duplicate()
 	return stacks
+
+
+## Returns a one-piece move from [param origin] through [param steps].
+func _path_move(origin: Vector2i, steps: Array) -> Move:
+	var typed_steps: Array[Vector2i] = []
+	typed_steps.assign(steps)
+	return Move.along_path(PackedInt32Array([1]), origin, typed_steps)

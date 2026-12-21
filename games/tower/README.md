@@ -5,18 +5,19 @@ side with dark pieces and the other with light pieces. Dark moves first.
 
 ## Rules
 
-- **Setup:** each side has 10 pieces: 4 on the dark squares of its first row
-  (a1, c1, e1, g1 for dark; b8, d8, f8, h8 for light) and 6 on the middle of
-  its second row (b2 to g2 for dark; b7 to g7 for light).
+- **Setup:** each side has 12 pieces on the six central squares (files b to
+  g) of its first and second rows (b1 to g2 for dark; b7 to g8 for light).
 - **Towers:** every occupied square is a tower, owned by the side of its top
   piece. A tower always moves as a whole and is never split; it only grows.
-- **Movement:** on your turn, move one of your towers exactly one square in
-  any of the eight directions. If the destination holds pieces (any side, any
-  height), your tower lands on top and takes command of the stack.
+- **Movement:** on your turn, move one of your towers through exactly three
+  steps, each to a neighbouring square in any of the eight directions.
+  Squares may be visited again, but the tower cannot end on its origin. On
+  every square it steps on, if there are pieces (any side, any height), the
+  tower lands on top and keeps walking with them.
 - **Development rule:** when your move completes a full row (all 8 squares)
-  with towers you own, your next move must advance a tower from that row one
-  square forward (straight or diagonal, toward the opponent). If no tower of
-  that row can advance, the obligation lapses.
+  with towers you own, your next move must take a tower from that row and
+  end its three steps on any row ahead of it. If no tower of that row has a
+  row ahead, the obligation lapses.
 - **End:** a side that owns no tower loses. If each side owns exactly one
   tower, the side commanding the taller tower (more pieces of any color)
   wins; towers of equal height draw. A dialog announces the result with the

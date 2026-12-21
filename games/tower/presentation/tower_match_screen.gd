@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(_end_dialog)
 	_setup_buttons()
 	_board_view.square_pressed.connect(_on_square_pressed)
-	_board_view.stack_dragged.connect(_on_tower_dragged)
+	_board_view.path_dragged.connect(_on_tower_dragged)
 	_board_view.cancel_requested.connect(_on_cancel_requested)
 	_match.state_changed.connect(_refresh)
 	_match.game_over.connect(_end_dialog.open)
@@ -62,9 +62,10 @@ func _on_square_pressed(coord: Vector2i) -> void:
 	_report(_match.press_square(coord))
 
 
-## Forwards a dropped drag to the match.
-func _on_tower_dragged(origin: Vector2i, destination: Vector2i) -> void:
-	_report(_match.drag_tower(origin, destination))
+## Forwards a dropped drag, with the squares it walked through, to the
+## match.
+func _on_tower_dragged(origin: Vector2i, steps: Array[Vector2i]) -> void:
+	_report(_match.drag_path(origin, steps))
 
 
 ## Clears the selection.
@@ -107,7 +108,8 @@ func _refresh() -> void:
 		_board_view.set_edge_highlight(BoardView.EdgeHighlight.NONE)
 		return
 	var side: Piece.Side = _match.get_side_to_move()
-	var status: String = TowerText.turn_status(side, _match.get_forced_rows())
+	var steps_taken: int = _match.get_planned_path().size() if _match.get_selected_coord() != BoardCoord.NONE else -1
+	var status: String = TowerText.turn_status(side, _match.get_forced_rows(), steps_taken)
 	_status_label.text = status if _feedback.is_empty() else "%s %s" % [status, _feedback]
 	var edge: BoardView.EdgeHighlight = BoardView.EdgeHighlight.BOTTOM if side == Piece.Side.DARK else BoardView.EdgeHighlight.TOP
 	_board_view.set_edge_highlight(edge)

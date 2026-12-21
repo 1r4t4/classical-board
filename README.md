@@ -20,8 +20,9 @@ Match screen:
 | Action | Input |
 | --- | --- |
 | Select an own tower | Left click / tap |
-| Move the selected tower one square | Left click / tap on a neighbouring square |
-| Move a tower by dragging | Press, drag and drop on a neighbouring square |
+| Plan the three steps | Left click / tap three neighbouring squares in a row; the third plays the move |
+| Remove the last planned step | Left click / tap the last step again |
+| Move a tower by dragging | Press and drag through the three squares, release on the last |
 | Cancel the selection | Tap the selected tower again, right click or `Esc` |
 | Undo moves one by one | **Voltar** button |
 | Start over | **Reiniciar** button |
@@ -94,7 +95,7 @@ its own folder under `games/` and depends only on `core/`.
 core/
   domain/         Board, pieces (with optional side), moves, MoveRules. No nodes.
   application/    PlayableBoard contract and the simulator's GameSession.
-  presentation/   Board layout, colors, pointer gestures and BoardView.
+  presentation/   Board layout, colors, pointer gestures, drag paths, BoardView.
 games/
   simulator/      Free-movement rules, initial setup, scene, HUD and texts.
   tower/
@@ -110,8 +111,9 @@ tests/
   and can be duplicated for undo history.
 - `MoveRules` is the abstract contract for move validation. Each game provides
   its own implementation (`SandboxMoveRules`, `TowerRules`).
-- `Move` carries the pieces, origin and destination so it can be validated
-  against any board snapshot (for example, a move received from a server).
+- `Move` carries the pieces, origin and the path of squares walked (a single
+  square for direct moves) so it can be validated against any board snapshot
+  (for example, a move received from a server).
 - `PlayableBoard` is what `BoardView` renders: the board, the selection and
   which squares can be dragged. `GameSession` (simulator) and `TowerMatch`
   (Tower) implement it. An online version can provide the same API while

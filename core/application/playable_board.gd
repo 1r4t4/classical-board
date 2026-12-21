@@ -4,8 +4,8 @@ extends RefCounted
 ## Contract between a game's state holder and [BoardView].
 ##
 ## Each game (simulator session, Tower match, ...) implements it so the same
-## view can render the board, highlight the selection and decide which
-## squares may start a drag.
+## view can render the board, highlight the selection and planned path, and
+## decide which squares may start a drag.
 
 ## Emitted after any change that requires the board to be redrawn.
 signal state_changed
@@ -15,6 +15,7 @@ enum ActionOutcome {
 	IGNORED,
 	SELECTED,
 	DESELECTED,
+	PATH_CHANGED,
 	MOVED,
 	REJECTED,
 }
@@ -35,3 +36,15 @@ enum ActionOutcome {
 
 ## Returns whether a drag may start on [param coord].
 @abstract func can_drag_from(coord: Vector2i) -> bool
+
+
+## Returns the steps planned so far for the selected piece or tower, in
+## order. Games without multi-step moves keep the default empty path.
+func get_planned_path() -> Array[Vector2i]:
+	return []
+
+
+## Returns whether moves are made of steps, so the view numbers the squares
+## walked through while dragging. Defaults to direct moves.
+func uses_step_paths() -> bool:
+	return false

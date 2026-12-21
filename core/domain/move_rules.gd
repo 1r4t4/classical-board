@@ -19,6 +19,7 @@ enum Verdict {
 	TOO_FAR,
 	SPLIT_STACK,
 	FORCED_MOVE_PENDING,
+	WRONG_STEP_COUNT,
 }
 
 

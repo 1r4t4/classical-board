@@ -17,6 +17,10 @@ signal square_pressed(coord: Vector2i)
 ## [param destination].
 signal stack_dragged(origin: Vector2i, destination: Vector2i)
 
+## Emitted together with [signal stack_dragged], with the squares the stack
+## walked through in order (see [DragPath]).
+signal path_dragged(origin: Vector2i, steps: Array[Vector2i])
+
 ## Emitted when the user asks to drop the current selection (right click).
 signal cancel_requested
 
@@ -29,6 +33,7 @@ const MAX_VISIBLE_STACK_LAYERS: int = 4
 const SELECTION_RING_WIDTH_RATIO: float = 0.06
 const OUTLINE_WIDTH_RATIO: float = 0.025
 const BADGE_RADIUS_RATIO: float = 0.15
+const PATH_MARKER_RADIUS_RATIO: float = 0.12
 
 ## Part of the frame lit to show whose turn it is.
 enum EdgeHighlight {
@@ -44,6 +49,7 @@ var _playable: PlayableBoard
 var _layout: BoardLayout = BoardLayout.new(Vector2.ZERO)
 var _hovered_coord: Vector2i = BoardCoord.NONE
 var _gesture: PointerGesture = PointerGesture.new()
+var _drag_path: DragPath = DragPath.new()
 var _edge_highlight: EdgeHighlight = EdgeHighlight.NONE
 
 
@@ -97,6 +103,7 @@ func _draw() -> void:
 	_draw_edge_highlight()
 	_draw_squares()
 	_draw_square_highlights()
+	_draw_path_markers()
 	_draw_coordinate_labels()
 	_draw_pieces()
 
@@ -118,6 +125,7 @@ func _handle_mouse_button(mouse_button: InputEventMouseButton) -> void:
 		accept_event()
 	elif mouse_button.button_index == MOUSE_BUTTON_RIGHT and mouse_button.pressed:
 		_gesture.cancel()
+		_drag_path.clear()
 		queue_redraw()
 		cancel_requested.emit()
 		accept_event()
@@ -129,10 +137,22 @@ func _handle_mouse_motion(mouse_motion: InputEventMouseMotion) -> void:
 	_set_hovered_coord(_layout.coord_at(mouse_motion.position))
 	if _gesture.is_active and (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
 		_gesture.cancel()
+		_drag_path.clear()
 		queue_redraw()
 		return
 	if _gesture.update(mouse_motion.position):
+		_register_drag_step(mouse_motion.position)
 		queue_redraw()
+
+
+## Adds the square under [param pointer_position] to the drag path when the
+## pointer is close enough to its center.
+func _register_drag_step(pointer_position: Vector2) -> void:
+	var coord: Vector2i = _layout.coord_at(pointer_position)
+	if coord == BoardCoord.NONE:
+		return
+	var distance: float = pointer_position.distance_to(_layout.square_rect(coord).get_center())
+	_drag_path.register(coord, distance, _layout.square_size)
 
 
 ## Starts a gesture on the square under [param pointer_position]. Only squares that
@@ -144,6 +164,7 @@ func _begin_gesture(pointer_position: Vector2) -> void:
 	var can_drag: bool = _playable.can_drag_from(coord)
 	var drag_threshold: float = maxf(_layout.square_size * DRAG_THRESHOLD_RATIO, MIN_DRAG_THRESHOLD_PX)
 	_gesture.begin(pointer_position, coord, can_drag, drag_threshold)
+	_drag_path.begin(coord)
 
 
 ## Ends the gesture at [param pointer_position] and emits a click or a drop.
@@ -151,6 +172,10 @@ func _begin_gesture(pointer_position: Vector2) -> void:
 func _finish_gesture(pointer_position: Vector2) -> void:
 	var origin: Vector2i = _gesture.origin_coord
 	var kind: PointerGesture.Kind = _gesture.finish(pointer_position)
+	if kind == PointerGesture.Kind.DRAG:
+		_register_drag_step(pointer_position)
+	var steps: Array[Vector2i] = _drag_path.steps
+	_drag_path.clear()
 	queue_redraw()
 	if kind == PointerGesture.Kind.CLICK:
 		square_pressed.emit(origin)
@@ -158,6 +183,7 @@ func _finish_gesture(pointer_position: Vector2) -> void:
 		var destination: Vector2i = _layout.coord_at(pointer_position)
 		if destination != BoardCoord.NONE:
 			stack_dragged.emit(origin, destination)
+			path_dragged.emit(origin, steps)
 
 
 ## Updates the hovered square and redraws when it changes.
@@ -209,6 +235,25 @@ func _draw_square_highlights() -> void:
 	draw_rect(_layout.square_rect(active_coord), BoardTheme.SELECTED_SQUARE)
 	if _hovered_coord != BoardCoord.NONE and _hovered_coord != active_coord:
 		draw_rect(_layout.square_rect(_hovered_coord), BoardTheme.HOVER_SQUARE)
+
+
+## Marks each step of the dragged or planned path with its number. A square
+## visited more than once shows one number per visit, side by side.
+func _draw_path_markers() -> void:
+	if not _playable.uses_step_paths():
+		return
+	var steps: Array[Vector2i] = _drag_path.steps if _gesture.is_dragging else _playable.get_planned_path()
+	var visits: Dictionary[Vector2i, int] = {}
+	var marker_radius: float = _layout.square_size * PATH_MARKER_RADIUS_RATIO
+	var font_size: int = maxi(int(marker_radius * 1.3), 8)
+	for index: int in steps.size():
+		var square: Rect2 = _layout.square_rect(steps[index])
+		var previous_visits: int = visits.get(steps[index], 0)
+		visits[steps[index]] = previous_visits + 1
+		draw_rect(square, BoardTheme.PATH_SQUARE)
+		var marker_center: Vector2 = square.position + Vector2(marker_radius * (1.3 + 2.2 * previous_visits), marker_radius * 1.3)
+		draw_circle(marker_center, marker_radius, BoardTheme.PATH_MARKER_BACKGROUND)
+		_draw_centered_text(get_theme_default_font(), font_size, str(index + 1), marker_center, BoardTheme.PATH_MARKER_TEXT)
 
 
 ## Returns the square of the dragged stack, else the square of the selected

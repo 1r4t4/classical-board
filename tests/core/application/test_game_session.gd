@@ -227,6 +227,12 @@ func test_selected_coord_follows_selection() -> void:
 	assert_that(_session.get_selected_coord()).is_equal(PIECE_TWO_START)
 
 
+## The simulator uses direct moves, so it never plans a step path.
+func test_has_no_step_paths() -> void:
+	assert_bool(_session.uses_step_paths()).is_false()
+	assert_array(_session.get_planned_path()).is_empty()
+
+
 ## Only squares holding pieces can start a drag.
 func test_can_drag_only_occupied_squares() -> void:
 	assert_bool(_session.can_drag_from(PIECE_ONE_START)).is_true()
