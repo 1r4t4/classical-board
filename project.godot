@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Classical Board"
 config/description="Multiple games played on the classic 64-square checkers board."
-run/main_scene="res://games/simulator/presentation/simulator_main.tscn"
+run/main_scene="res://games/tower/presentation/tower_menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [debug]

@@ -38,6 +38,15 @@ func test_to_notation_is_empty_outside_board() -> void:
 	assert_str(BoardCoord.to_notation(Vector2i(8, 0))).is_empty()
 
 
+## Step distance counts diagonal steps as one, like a king.
+func test_step_distance_counts_king_steps() -> void:
+	assert_int(BoardCoord.step_distance(Vector2i(3, 3), Vector2i(3, 3))).is_equal(0)
+	assert_int(BoardCoord.step_distance(Vector2i(3, 3), Vector2i(4, 4))).is_equal(1)
+	assert_int(BoardCoord.step_distance(Vector2i(3, 3), Vector2i(2, 3))).is_equal(1)
+	assert_int(BoardCoord.step_distance(Vector2i(3, 3), Vector2i(5, 4))).is_equal(2)
+	assert_int(BoardCoord.step_distance(Vector2i(0, 0), Vector2i(7, 7))).is_equal(7)
+
+
 ## The board lists all 64 unique squares.
 func test_all_coords_lists_every_square_once() -> void:
 	var coords: Array[Vector2i] = BoardCoord.all_coords()

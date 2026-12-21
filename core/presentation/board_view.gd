@@ -3,7 +3,7 @@ extends Control
 ## Draws the board, the pieces and their stacks, and reports pointer input
 ## as board coordinates.
 ##
-## The view is passive: it renders whatever [GameSession] it is bound to and
+## The view is passive: it renders whatever [PlayableBoard] it is bound to and
 ## never changes game state by itself. While a stack is being dragged it is
 ## drawn under the pointer, but the board only changes once the game reacts
 ## to [signal stack_dragged].
@@ -30,18 +30,38 @@ const SELECTION_RING_WIDTH_RATIO: float = 0.06
 const OUTLINE_WIDTH_RATIO: float = 0.025
 const BADGE_RADIUS_RATIO: float = 0.15
 
-var _session: GameSession
+## Part of the frame lit to show whose turn it is.
+enum EdgeHighlight {
+	NONE,
+	BOTTOM,
+	TOP,
+}
+
+const HIGHLIGHTED_EDGE_ROWS: int = 2
+const EDGE_STRIP_RATIO: float = 0.3
+
+var _playable: PlayableBoard
 var _layout: BoardLayout = BoardLayout.new(Vector2.ZERO)
 var _hovered_coord: Vector2i = BoardCoord.NONE
 var _gesture: PointerGesture = PointerGesture.new()
+var _edge_highlight: EdgeHighlight = EdgeHighlight.NONE
 
 
-## Binds the view to [param session] and redraws on every state change.
-func bind(session: GameSession) -> void:
-	if _session != null and _session.state_changed.is_connected(queue_redraw):
-		_session.state_changed.disconnect(queue_redraw)
-	_session = session
-	_session.state_changed.connect(queue_redraw)
+## Binds the view to [param playable] and redraws on every state change.
+func bind(playable: PlayableBoard) -> void:
+	if _playable != null and _playable.state_changed.is_connected(queue_redraw):
+		_playable.state_changed.disconnect(queue_redraw)
+	_playable = playable
+	_playable.state_changed.connect(queue_redraw)
+	queue_redraw()
+
+
+## Lights the frame around the two rows of [param edge] (e.g. the side of the
+## player to move), or turns the light off with [constant EdgeHighlight.NONE].
+func set_edge_highlight(edge: EdgeHighlight) -> void:
+	if edge == _edge_highlight:
+		return
+	_edge_highlight = edge
 	queue_redraw()
 
 
@@ -71,9 +91,10 @@ func _notification(what: int) -> void:
 
 ## Renders the whole board.
 func _draw() -> void:
-	if _session == null or _layout.square_size <= 0.0:
+	if _playable == null or _layout.square_size <= 0.0:
 		return
 	_draw_frame()
+	_draw_edge_highlight()
 	_draw_squares()
 	_draw_square_highlights()
 	_draw_coordinate_labels()
@@ -120,7 +141,7 @@ func _begin_gesture(pointer_position: Vector2) -> void:
 	var coord: Vector2i = _layout.coord_at(pointer_position)
 	if coord == BoardCoord.NONE:
 		return
-	var can_drag: bool = _session.get_board().get_stack_height(coord) > 0
+	var can_drag: bool = _playable.can_drag_from(coord)
 	var drag_threshold: float = maxf(_layout.square_size * DRAG_THRESHOLD_RATIO, MIN_DRAG_THRESHOLD_PX)
 	_gesture.begin(pointer_position, coord, can_drag, drag_threshold)
 
@@ -153,6 +174,25 @@ func _draw_frame() -> void:
 	draw_rect(frame_rect, BoardTheme.FRAME)
 
 
+## Lights a strip on the outer edge of the frame around the rows nearest to
+## the highlighted edge, leaving the coordinate labels on the dark frame.
+func _draw_edge_highlight() -> void:
+	if _edge_highlight == EdgeHighlight.NONE:
+		return
+	var is_bottom: bool = _edge_highlight == EdgeHighlight.BOTTOM
+	var first_row: int = 0 if is_bottom else BoardCoord.BOARD_SIZE - HIGHLIGHTED_EDGE_ROWS
+	var last_row: int = first_row + HIGHLIGHTED_EDGE_ROWS - 1
+	var lower_left: Rect2 = _layout.square_rect(Vector2i(0, first_row))
+	var upper_right: Rect2 = _layout.square_rect(Vector2i(BoardCoord.BOARD_SIZE - 1, last_row))
+	var rows_rect: Rect2 = lower_left.merge(upper_right)
+	var margin: float = _layout.label_margin
+	var inner_margin: float = margin * (1.0 - EDGE_STRIP_RATIO)
+	var lit_rect: Rect2 = rows_rect.grow_individual(margin, 0.0 if is_bottom else margin, margin, margin if is_bottom else 0.0)
+	var unlit_rect: Rect2 = rows_rect.grow_individual(inner_margin, 0.0 if is_bottom else inner_margin, inner_margin, inner_margin if is_bottom else 0.0)
+	draw_rect(lit_rect, BoardTheme.EDGE_HIGHLIGHT)
+	draw_rect(unlit_rect, BoardTheme.FRAME)
+
+
 ## Draws the 64 light and dark squares.
 func _draw_squares() -> void:
 	for coord: Vector2i in BoardCoord.all_coords():
@@ -176,9 +216,7 @@ func _draw_square_highlights() -> void:
 func _active_origin_coord() -> Vector2i:
 	if _gesture.is_dragging:
 		return _gesture.origin_coord
-	if _session.has_selection():
-		return _session.get_board().get_piece_position(_session.get_selected_piece_id())
-	return BoardCoord.NONE
+	return _playable.get_selected_coord()
 
 
 ## Draws file letters below the board and rank numbers on its left.
@@ -197,7 +235,7 @@ func _draw_coordinate_labels() -> void:
 ## Draws every stack of pieces on the board, with the dragged stack (if any)
 ## following the pointer instead of resting on its square.
 func _draw_pieces() -> void:
-	var board: BoardState = _session.get_board()
+	var board: BoardState = _playable.get_board()
 	for coord: Vector2i in board.get_occupied_coords():
 		if _gesture.is_dragging and coord == _gesture.origin_coord:
 			continue
@@ -212,7 +250,7 @@ func _draw_pieces() -> void:
 ## even when it is not the top piece.
 func _draw_stack(coord: Vector2i, stack: PackedInt32Array) -> void:
 	var square: Rect2 = _layout.square_rect(coord)
-	var selected_piece_id: int = _session.get_selected_piece_id()
+	var selected_piece_id: int = _playable.get_selected_piece_id()
 	var resting_pieces: PackedInt32Array = stack.duplicate()
 	var holds_selection: bool = resting_pieces.has(selected_piece_id)
 	if holds_selection:
@@ -254,20 +292,31 @@ func _piece_radius() -> float:
 	return _layout.square_size * PIECE_RADIUS_RATIO
 
 
-## Draws a single piece disc with its id, with a highlight ring when
-## [param is_selected] is true.
+## Draws a single piece disc, with a highlight ring when [param is_selected]
+## is true. Pieces with a side use the side color; pieces without a side use
+## the palette color and show their id.
 func _draw_piece(piece_id: int, center: Vector2, radius: float, is_selected: bool) -> void:
+	var piece_side: Piece.Side = _piece_side(piece_id)
 	var outline_width: float = maxf(radius * OUTLINE_WIDTH_RATIO * 2.0, 1.0)
 	var shadow_offset: float = _layout.square_size * LIFT_OFFSET_RATIO if is_selected else outline_width * 2.0
 	draw_circle(center + Vector2(0.0, shadow_offset), radius, BoardTheme.PIECE_SHADOW)
-	draw_circle(center, radius, BoardTheme.piece_color(piece_id))
+	draw_circle(center, radius, BoardTheme.piece_fill(piece_id, piece_side))
 	draw_circle(center, radius, BoardTheme.PIECE_OUTLINE, false, outline_width, true)
 	draw_circle(center, radius * 0.72, BoardTheme.PIECE_OUTLINE, false, outline_width * 0.6, true)
 	if is_selected:
 		var ring_width: float = _layout.square_size * SELECTION_RING_WIDTH_RATIO
 		draw_circle(center, radius + ring_width / 2.0, BoardTheme.SELECTION_RING, false, ring_width, true)
-	var font_size: int = maxi(int(radius * 0.9), 8)
-	_draw_centered_text(get_theme_default_font(), font_size, str(piece_id), center, BoardTheme.PIECE_LABEL)
+	if piece_side == Piece.Side.NONE:
+		var font_size: int = maxi(int(radius * 0.9), 8)
+		_draw_centered_text(get_theme_default_font(), font_size, str(piece_id), center, BoardTheme.PIECE_LABEL)
+
+
+## Returns the side of [param piece_id] on the bound board.
+func _piece_side(piece_id: int) -> Piece.Side:
+	var piece: Piece = _playable.get_board().get_piece(piece_id)
+	if piece == null:
+		return Piece.Side.NONE
+	return piece.side
 
 
 ## Draws a badge in the top-right corner of [param square] showing

@@ -1,5 +1,5 @@
 class_name GameSession
-extends RefCounted
+extends PlayableBoard
 ## Local, single-device game session.
 ##
 ## Owns the board and the current selection, applies moves through the
@@ -7,18 +7,6 @@ extends RefCounted
 ## a square press (click or tap) moves a single piece, while dragging a
 ## square moves its whole stack. A future network session can expose the
 ## same API while delegating [method try_move] to a server.
-
-## Emitted after any change to the board or the selection.
-signal state_changed
-
-## Result of a user action (square press or stack drag).
-enum ActionOutcome {
-	IGNORED,
-	SELECTED,
-	DESELECTED,
-	MOVED,
-	REJECTED,
-}
 
 var _rules: MoveRules
 var _board_factory: Callable
@@ -45,6 +33,18 @@ func get_board() -> BoardState:
 ## Returns the selected piece id, or [constant Piece.NO_ID] if none.
 func get_selected_piece_id() -> int:
 	return _selected_piece_id
+
+
+## Returns the square of the selected piece, or [constant BoardCoord.NONE].
+func get_selected_coord() -> Vector2i:
+	if not has_selection():
+		return BoardCoord.NONE
+	return _board.get_piece_position(_selected_piece_id)
+
+
+## Any square holding pieces can be dragged.
+func can_drag_from(coord: Vector2i) -> bool:
+	return _board.get_stack_height(coord) > 0
 
 
 ## Returns whether a piece is currently selected.

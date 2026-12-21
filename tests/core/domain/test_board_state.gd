@@ -76,6 +76,21 @@ func test_relocate_pieces_keeps_order_on_top_of_destination() -> void:
 	assert_that(_board.get_piece_position(2)).is_equal(Vector2i(3, 3))
 
 
+## A duplicated board has the same stacks and evolves independently.
+func test_duplicate_state_is_an_independent_copy() -> void:
+	_board.place_piece(Piece.new(1), Vector2i(0, 0))
+	_board.place_piece(Piece.new(2), Vector2i(0, 0))
+	_board.place_piece(Piece.new(3), Vector2i(5, 5))
+
+	var copy: BoardState = _board.duplicate_state()
+	copy.relocate_pieces(PackedInt32Array([1, 2]), Vector2i(5, 5))
+
+	assert_that(_board.get_stack_at(Vector2i(0, 0))).is_equal(PackedInt32Array([1, 2]))
+	assert_that(_board.get_stack_at(Vector2i(5, 5))).is_equal(PackedInt32Array([3]))
+	assert_that(copy.get_stack_at(Vector2i(5, 5))).is_equal(PackedInt32Array([3, 1, 2]))
+	assert_array(copy.get_piece_ids()).contains_exactly([1, 2, 3])
+
+
 ## Mutating a returned stack does not change the board.
 func test_get_stack_at_returns_a_copy() -> void:
 	_board.place_piece(Piece.new(1), Vector2i(1, 1))

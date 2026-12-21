@@ -22,6 +22,13 @@ static func is_dark(coord: Vector2i) -> bool:
 	return (coord.x + coord.y) % 2 == 0
 
 
+## Returns how many king steps separate [param from_coord] and
+## [param to_coord] (diagonal steps count as one).
+static func step_distance(from_coord: Vector2i, to_coord: Vector2i) -> int:
+	var delta: Vector2i = (to_coord - from_coord).abs()
+	return maxi(delta.x, delta.y)
+
+
 ## Returns the algebraic notation of [param coord] (e.g. "c3"), or an empty
 ## string when the coordinate is outside the board.
 static func to_notation(coord: Vector2i) -> String:

@@ -35,6 +35,16 @@ func relocate_pieces(piece_ids: PackedInt32Array, destination: Vector2i) -> void
 		_push_onto_stack(piece_id, destination)
 
 
+## Returns an independent copy of this board with the same pieces in the
+## same stacks. Pieces are immutable, so they are shared with the copy.
+func duplicate_state() -> BoardState:
+	var copy: BoardState = BoardState.new()
+	for coord: Vector2i in _stacks:
+		for piece_id: int in _stacks[coord]:
+			copy.place_piece(_pieces[piece_id], coord)
+	return copy
+
+
 ## Returns whether a piece with [param piece_id] is on the board.
 func has_piece(piece_id: int) -> bool:
 	return _pieces.has(piece_id)

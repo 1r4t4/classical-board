@@ -57,17 +57,17 @@ func _on_reset_requested() -> void:
 
 ## Shows the status message for [param outcome]. [param moving_piece_ids]
 ## are the pieces that the action tried to move, used to describe moves.
-func _report_outcome(outcome: GameSession.ActionOutcome, moving_piece_ids: PackedInt32Array) -> void:
+func _report_outcome(outcome: PlayableBoard.ActionOutcome, moving_piece_ids: PackedInt32Array) -> void:
 	var board: BoardState = _session.get_board()
 	match outcome:
-		GameSession.ActionOutcome.SELECTED:
+		PlayableBoard.ActionOutcome.SELECTED:
 			var selected_id: int = _session.get_selected_piece_id()
 			_hud.show_status(SimulatorText.selected_status(selected_id, board.get_piece_position(selected_id)))
-		GameSession.ActionOutcome.MOVED:
+		PlayableBoard.ActionOutcome.MOVED:
 			_hud.show_status(_moved_status(board, moving_piece_ids))
-		GameSession.ActionOutcome.DESELECTED:
+		PlayableBoard.ActionOutcome.DESELECTED:
 			_hud.show_status(SimulatorText.DESELECTED_STATUS)
-		GameSession.ActionOutcome.REJECTED:
+		PlayableBoard.ActionOutcome.REJECTED:
 			_hud.show_status(SimulatorText.verdict_status(_session.get_last_verdict()))
 
 
