@@ -5,7 +5,9 @@ extends MoveRules
 ## A move carries one piece of the side to move. A single path square next
 ## to the origin is a step to an empty neighbour. Otherwise every leg must be
 ## a jump over an adjacent piece onto an empty square; jumps are checked in
-## order on a copy of the board, since the piece moves between jumps.
+## order on a copy of the board, since the piece moves between jumps. A jump
+## may not land back on the square the piece came from with its previous
+## jump.
 ##
 ## [member side_to_move] is set by the match before each validation.
 
@@ -49,11 +51,13 @@ func _validate_step(board: BoardState, origin: Vector2i, target: Vector2i) -> Ve
 func _validate_jumps(board: BoardState, piece_id: int, origin: Vector2i, steps: Array[Vector2i]) -> Verdict:
 	var replay: BoardState = board.duplicate_state()
 	var current: Vector2i = origin
+	var previous: Vector2i = BoardCoord.NONE
 	for landing: Vector2i in steps:
 		if not BoardCoord.is_inside(landing):
 			return Verdict.OUT_OF_BOUNDS
-		if not PulaCelaJumps.jump_destinations(replay, current).has(landing):
+		if not PulaCelaJumps.continuation_destinations(replay, current, previous).has(landing):
 			return Verdict.INVALID_JUMP
 		replay.relocate_piece(piece_id, landing)
+		previous = current
 		current = landing
 	return Verdict.ACCEPTED

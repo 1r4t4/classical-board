@@ -102,7 +102,7 @@ func is_jumping() -> bool:
 func get_destinations() -> Array[Vector2i]:
 	if _selected_coord == BoardCoord.NONE or is_over():
 		return []
-	var destinations: Array[Vector2i] = PulaCelaJumps.jump_destinations(_board, _selected_coord)
+	var destinations: Array[Vector2i] = _jump_options(_selected_coord)
 	if not _jumping:
 		destinations.append_array(PulaCelaJumps.step_destinations(_board, _selected_coord))
 	return destinations
@@ -224,7 +224,7 @@ func _select_piece(coord: Vector2i) -> PlayableBoard.ActionOutcome:
 ## turn, a jump starts or continues a jump sequence.
 func _move_selected_to(destination: Vector2i) -> PlayableBoard.ActionOutcome:
 	var origin: Vector2i = _selected_coord
-	if PulaCelaJumps.jump_destinations(_board, origin).has(destination):
+	if _jump_options(origin).has(destination):
 		return _jump_to(destination)
 	if _jumping:
 		_last_verdict = MoveRules.Verdict.INVALID_JUMP
@@ -237,22 +237,36 @@ func _move_selected_to(destination: Vector2i) -> PlayableBoard.ActionOutcome:
 
 
 ## Jumps the selected piece to [param landing]. The first jump of a turn
-## records history; the sequence ends by itself when no further jump exists.
+## records history; the sequence ends by itself when no further jump other
+## than going back exists.
 func _jump_to(landing: Vector2i) -> PlayableBoard.ActionOutcome:
 	if not _jumping:
 		_history.append(Snapshot.new(_board, _side_to_move, _result))
 		_jumping = true
 		_jump_start = _selected_coord
 		_jump_landings.clear()
+	var previous: Vector2i = _selected_coord
 	_board.relocate_piece(_board.get_top_piece_id(_selected_coord), landing)
 	_jump_landings.append(landing)
 	_selected_coord = landing
 	_last_verdict = MoveRules.Verdict.ACCEPTED
-	if not PulaCelaJumps.has_jump(_board, landing):
+	if _jump_options(landing, previous).is_empty():
 		_finish_turn()
 		return PlayableBoard.ActionOutcome.MOVED
 	state_changed.emit()
 	return PlayableBoard.ActionOutcome.PATH_CHANGED
+
+
+## Returns the jumps the piece at [param coord] may take now. During a jump
+## sequence, jumping back to the square of the last jump is excluded;
+## [param previous_coord] overrides that square right after a jump.
+func _jump_options(coord: Vector2i, previous_coord: Vector2i = BoardCoord.NONE) -> Array[Vector2i]:
+	if not _jumping:
+		return PulaCelaJumps.jump_destinations(_board, coord)
+	var previous: Vector2i = previous_coord
+	if previous == BoardCoord.NONE:
+		previous = _jump_start if _jump_landings.size() == 1 else _jump_landings[_jump_landings.size() - 2]
+	return PulaCelaJumps.continuation_destinations(_board, coord, previous)
 
 
 ## Ends the turn: evaluates the result, passes the turn and notifies.

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://games/pula_cela/presentation/pula_cela_match_screen.gd" id="1_match"]
 [ext_resource type="Script" path="res://core/presentation/board_view.gd" id="2_board"]
+[ext_resource type="Script" path="res://core/presentation/game_action_button.gd" id="3_action"]
 
 [node name="PulaCelaMatchScreen" type="Control"]
 layout_mode = 3
@@ -70,9 +71,9 @@ layout_mode = 2
 
 [node name="StopButton" type="Button" parent="Margin/Layout/ButtonBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 visible = false
+script = ExtResource("3_action")
 
 [node name="RulesButton" type="Button" parent="Margin/Layout/ButtonBar"]
 unique_name_in_owner = true

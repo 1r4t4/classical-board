@@ -30,6 +30,15 @@ func test_jumps_over_any_piece() -> void:
 	assert_array(jumps).contains_exactly_in_any_order([Vector2i(5, 3), Vector2i(3, 5)])
 
 
+## Continuing a jump sequence excludes jumping back to the previous square.
+func test_continuation_excludes_going_back() -> void:
+	var board: BoardState = Boards.build({Vector2i(3, 3): DARK, Vector2i(2, 3): LIGHT, Vector2i(3, 4): LIGHT})
+
+	var jumps: Array[Vector2i] = PulaCelaJumps.continuation_destinations(board, Vector2i(3, 3), Vector2i(1, 3))
+
+	assert_array(jumps).contains_exactly([Vector2i(3, 5)])
+
+
 ## A jump is blocked when the landing square is occupied or off the board.
 func test_blocked_jumps() -> void:
 	var landing_taken: BoardState = Boards.build({Vector2i(3, 3): DARK, Vector2i(4, 3): LIGHT, Vector2i(5, 3): DARK})

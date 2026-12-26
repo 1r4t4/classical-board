@@ -32,6 +32,15 @@ static func jump_destinations(board: BoardState, from_coord: Vector2i) -> Array[
 	return destinations
 
 
+## Returns the jump landings available to continue a jump sequence from
+## [param from_coord]. Jumping back to [param previous_coord], the square
+## the piece came from with its last jump, is not allowed.
+static func continuation_destinations(board: BoardState, from_coord: Vector2i, previous_coord: Vector2i) -> Array[Vector2i]:
+	var destinations: Array[Vector2i] = jump_destinations(board, from_coord)
+	destinations.erase(previous_coord)
+	return destinations
+
+
 ## Returns whether the piece at [param from_coord] can jump at least once.
 static func has_jump(board: BoardState, from_coord: Vector2i) -> bool:
 	return not jump_destinations(board, from_coord).is_empty()

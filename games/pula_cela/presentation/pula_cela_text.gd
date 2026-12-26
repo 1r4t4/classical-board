@@ -22,7 +22,7 @@ Objetivo: dominar o quadrado 3x3 onde o adversário começou. O quadrado está d
 
 Movimento: na sua vez, mova uma peça sua 1 casa para qualquer direção, para uma casa vazia. Se houver uma peça ao lado (sua ou do adversário) e a casa logo depois estiver vazia, você pode saltar por cima dela. A peça saltada não é capturada.
 
-Saltos em sequência: depois de um salto, você pode saltar de novo com a mesma peça, inclusive mudando de direção, quantas vezes quiser. Você decide quando parar. Não é permitido misturar passo e salto no mesmo turno.
+Saltos em sequência: depois de um salto, você pode saltar de novo com a mesma peça, inclusive mudando de direção, quantas vezes quiser. Não é permitido voltar para a casa de onde a peça acabou de saltar. Se o único salto possível for voltar, o turno termina. Você decide quando parar. Não é permitido misturar passo e salto no mesmo turno.
 
 Controles: toque ou clique na peça e depois no destino, ou arraste a peça. Durante os saltos, os destinos possíveis ficam destacados; use Parar para encerrar a sequência. A borda acesa do tabuleiro mostra de quem é a vez. Voltar desfaz o último turno."""
 

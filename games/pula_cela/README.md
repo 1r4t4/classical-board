@@ -15,8 +15,10 @@ first.
 - **Jump:** jump over an adjacent piece of either side and land on the empty
   square right behind it. The jumped piece is not captured.
 - **Chaining:** after a jump the same piece may jump again, changing
-  direction freely, as many times as the player wants. Steps and jumps are
-  never mixed in one turn.
+  direction freely, as many times as the player wants. A jump may not land
+  back on the square the piece came from with its previous jump; if going
+  back is the only jump left, the turn ends. Steps and jumps are never
+  mixed in one turn.
 - **End:** the side that finishes its turn dominating its target wins. The
   end dialog closes with **Apertar as mãos**.
 

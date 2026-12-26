@@ -34,6 +34,11 @@ func test_accepts_jump_sequence() -> void:
 	assert_int(_validate_on(board, Vector2i(1, 1), [Vector2i(3, 1), Vector2i(5, 3)])).is_equal(MoveRules.Verdict.ACCEPTED)
 
 
+## A sequence that jumps back to the square of the previous jump is rejected.
+func test_rejects_jumping_back() -> void:
+	assert_int(_validate(Vector2i(2, 2), [Vector2i(4, 2), Vector2i(2, 2)])).is_equal(MoveRules.Verdict.INVALID_JUMP)
+
+
 ## A sequence with a leg that is not a jump is rejected.
 func test_rejects_sequence_with_non_jump_leg() -> void:
 	assert_int(_validate(Vector2i(2, 2), [Vector2i(4, 2), Vector2i(4, 3)])).is_equal(MoveRules.Verdict.INVALID_JUMP)

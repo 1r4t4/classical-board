@@ -58,17 +58,31 @@ func test_drag_step() -> void:
 	assert_int(PulaCelaSetup.side_at(_match.get_board(), Vector2i(3, 3))).is_equal(DARK)
 
 
-## A jump leaves the jumped piece in place and opens a jump sequence, since
-## jumping back is always possible; stopping ends the turn.
-func test_single_jump_then_stop_ends_turn() -> void:
+## A jump leaves the jumped piece in place. When the only further jump
+## would go back to where the piece came from, the turn ends by itself.
+func test_jump_ends_turn_when_only_going_back_is_left() -> void:
 	_match = _create_match(Boards.factory({Vector2i(1, 1): DARK, Vector2i(2, 1): LIGHT, Vector2i(7, 7): LIGHT}))
 
-	assert_int(_match.drag_piece(Vector2i(1, 1), Vector2i(3, 1))).is_equal(PlayableBoard.ActionOutcome.PATH_CHANGED)
+	assert_int(_match.drag_piece(Vector2i(1, 1), Vector2i(3, 1))).is_equal(PlayableBoard.ActionOutcome.MOVED)
 
 	assert_int(PulaCelaSetup.side_at(_match.get_board(), Vector2i(3, 1))).is_equal(DARK)
 	assert_int(PulaCelaSetup.side_at(_match.get_board(), Vector2i(2, 1))).is_equal(LIGHT)
-	assert_array(_match.get_destinations()).contains_exactly([Vector2i(1, 1)])
-	assert_int(_match.get_side_to_move()).is_equal(DARK)
+	assert_bool(_match.is_jumping()).is_false()
+	assert_int(_match.get_side_to_move()).is_equal(LIGHT)
+
+
+## A jump sequence stays open while a jump other than going back exists;
+## going back is rejected, and stopping ends the turn.
+func test_jump_sequence_stays_open_and_rejects_going_back() -> void:
+	_match = _create_match(Boards.factory({
+		Vector2i(1, 1): DARK, Vector2i(2, 1): LIGHT, Vector2i(3, 2): DARK, Vector2i(7, 7): LIGHT,
+	}))
+
+	assert_int(_match.drag_piece(Vector2i(1, 1), Vector2i(3, 1))).is_equal(PlayableBoard.ActionOutcome.PATH_CHANGED)
+	assert_array(_match.get_destinations()).contains_exactly([Vector2i(3, 3)])
+	assert_int(_match.press_square(Vector2i(1, 1))).is_equal(PlayableBoard.ActionOutcome.REJECTED)
+	assert_int(_match.get_last_verdict()).is_equal(MoveRules.Verdict.INVALID_JUMP)
+	assert_int(PulaCelaSetup.side_at(_match.get_board(), Vector2i(3, 1))).is_equal(DARK)
 
 	assert_int(_match.stop_jumping()).is_equal(PlayableBoard.ActionOutcome.MOVED)
 	assert_int(_match.get_side_to_move()).is_equal(LIGHT)
@@ -80,9 +94,8 @@ func test_stop_without_jump_sequence_is_ignored() -> void:
 	assert_int(_match.get_side_to_move()).is_equal(DARK)
 
 
-## After a jump the player may chain another jump in a new direction, then
-## stop.
-func test_chained_jumps_change_direction_and_stop() -> void:
+## After a jump the player may chain another jump in a new direction; the
+## turn ends by itself once only going back would be left.
 	_match = _create_match(Boards.factory({
 		Vector2i(1, 1): DARK, Vector2i(2, 1): LIGHT, Vector2i(3, 2): DARK, Vector2i(0, 1): LIGHT, Vector2i(7, 7): LIGHT,
 	}))
@@ -90,21 +103,31 @@ func test_chained_jumps_change_direction_and_stop() -> void:
 
 	assert_int(_match.press_square(Vector2i(3, 1))).is_equal(PlayableBoard.ActionOutcome.PATH_CHANGED)
 	assert_bool(_match.is_jumping()).is_true()
-	assert_array(_match.get_destinations()).contains_exactly_in_any_order([Vector2i(1, 1), Vector2i(3, 3)])
+	assert_array(_match.get_destinations()).contains_exactly([Vector2i(3, 3)])
 	assert_int(_match.get_side_to_move()).is_equal(DARK)
 
-	assert_int(_match.press_square(Vector2i(3, 3))).is_equal(PlayableBoard.ActionOutcome.PATH_CHANGED)
-	assert_int(_match.stop_jumping()).is_equal(PlayableBoard.ActionOutcome.MOVED)
+	assert_int(_match.press_square(Vector2i(3, 3))).is_equal(PlayableBoard.ActionOutcome.MOVED)
 
 	assert_int(PulaCelaSetup.side_at(_match.get_board(), Vector2i(3, 3))).is_equal(DARK)
 	assert_bool(_match.is_jumping()).is_false()
 	assert_int(_match.get_side_to_move()).is_equal(LIGHT)
 
 
+## A sequence can stop after its first jump even when more jumps exist.
+func test_stop_after_first_jump_of_sequence() -> void:
+	_match = _create_match(Boards.factory({
+		Vector2i(1, 1): DARK, Vector2i(2, 1): LIGHT, Vector2i(3, 2): DARK, Vector2i(7, 7): LIGHT,
+	}))
+	_match.drag_piece(Vector2i(1, 1), Vector2i(3, 1))
+
+	assert_int(_match.stop_jumping()).is_equal(PlayableBoard.ActionOutcome.MOVED)
+	assert_int(_match.get_side_to_move()).is_equal(LIGHT)
+
+
 ## During a jump sequence, a step or another piece is not accepted.
 func test_jump_sequence_rejects_non_jumps() -> void:
 	_match = _create_match(Boards.factory({
-		Vector2i(1, 1): DARK, Vector2i(2, 1): LIGHT, Vector2i(3, 2): DARK, Vector2i(0, 0): DARK, Vector2i(0, 1): LIGHT, Vector2i(7, 7): LIGHT,
+		Vector2i(1, 1): DARK, Vector2i(2, 1): LIGHT, Vector2i(3, 2): DARK, Vector2i(0, 0): DARK, Vector2i(7, 7): LIGHT,
 	}))
 	_match.drag_piece(Vector2i(1, 1), Vector2i(3, 1))
 
@@ -163,7 +186,6 @@ func test_undo_reverts_turns() -> void:
 	}))
 	_match.drag_piece(Vector2i(1, 1), Vector2i(3, 1))
 	_match.press_square(Vector2i(3, 3))
-	_match.stop_jumping()
 	_match.drag_piece(Vector2i(7, 7), Vector2i(6, 6))
 
 	assert_bool(_match.undo()).is_true()
