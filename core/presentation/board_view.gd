@@ -51,6 +51,7 @@ var _hovered_coord: Vector2i = BoardCoord.NONE
 var _gesture: PointerGesture = PointerGesture.new()
 var _drag_path: DragPath = DragPath.new()
 var _edge_highlight: EdgeHighlight = EdgeHighlight.NONE
+var _marked_squares: Dictionary[Vector2i, Color] = {}
 
 
 ## Binds the view to [param playable] and redraws on every state change.
@@ -68,6 +69,14 @@ func set_edge_highlight(edge: EdgeHighlight) -> void:
 	if edge == _edge_highlight:
 		return
 	_edge_highlight = edge
+	queue_redraw()
+
+
+## Tints squares chosen by the game (e.g. legal destinations or goal areas).
+## [param marks] maps each square to its tint color; it replaces any
+## previous marks. The view does not interpret what the marks mean.
+func set_marked_squares(marks: Dictionary[Vector2i, Color]) -> void:
+	_marked_squares = marks.duplicate()
 	queue_redraw()
 
 
@@ -102,6 +111,7 @@ func _draw() -> void:
 	_draw_frame()
 	_draw_edge_highlight()
 	_draw_squares()
+	_draw_marked_squares()
 	_draw_square_highlights()
 	_draw_path_markers()
 	_draw_coordinate_labels()
@@ -224,6 +234,13 @@ func _draw_squares() -> void:
 	for coord: Vector2i in BoardCoord.all_coords():
 		var color: Color = BoardTheme.DARK_SQUARE if BoardCoord.is_dark(coord) else BoardTheme.LIGHT_SQUARE
 		draw_rect(_layout.square_rect(coord), color)
+
+
+## Tints the squares marked by the game.
+func _draw_marked_squares() -> void:
+	for coord: Vector2i in _marked_squares:
+		if BoardCoord.is_inside(coord):
+			draw_rect(_layout.square_rect(coord), _marked_squares[coord])
 
 
 ## Highlights the square being moved from (dragged stack or selected piece)

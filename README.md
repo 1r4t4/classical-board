@@ -1,56 +1,45 @@
 # Classical Board
 
-A collection of different games played on the classic 64-square board with
-alternating colors, using checkers pieces. Each game keeps the board and the
-pieces but has its own rules.
+A console for games played on the classic 64-square board with alternating
+colors. Each game keeps the board and the pieces but has its own rules.
+
+The app opens on the collection menu, which discovers every installed game
+and shows its icon and name. **Sair** inside a game returns to the
+collection.
 
 | Game | Folder | Status |
 | --- | --- | --- |
-| Tower | `games/tower/` | Playable (opens by default) |
-| Board simulator | `games/simulator/` | Playable from the editor |
+| Tower | `games/tower/` | Playable |
+| Pula-Cela | `games/pula_cela/` | Playable |
+| Board simulator | `games/simulator/` | Playable |
 
-## Tower
+## Game packages
 
-Local two-player game (one device). The app opens on the Tower menu with
-**Jogar**, **Regra** and **Sair**. See [games/tower/README.md](games/tower/README.md)
-for the rules.
+Each folder under `games/` is one installable game:
 
-Match screen:
+```
+games/<game_id>/
+  game.cfg        Manifest: name, entry scene, icon, order.
+  icon.svg        Icon shown in the collection.
+  domain/         Rules, setup, win detection.
+  application/    Match or session logic (implements PlayableBoard).
+  presentation/   Scenes, dialogs and texts.
+```
 
-| Action | Input |
-| --- | --- |
-| Select an own tower | Left click / tap |
-| Plan the three steps | Left click / tap three neighbouring squares in a row; the third plays the move |
-| Remove the last planned step | Left click / tap the last step again |
-| Move a tower by dragging | Press and drag through the three squares, release on the last |
-| Cancel the selection | Tap the selected tower again, right click or `Esc` |
-| Undo moves one by one | **Voltar** button |
-| Start over | **Reiniciar** button |
-| Read the rules | **Regra** button |
-| Back to the menu | **Sair** button |
+`game.cfg` example:
 
-The lit strip on the board frame shows whose turn it is: bottom for dark,
-top for light.
+```
+[game]
+name="Pula-Cela"
+entry_scene="presentation/pula_cela_menu.tscn"
+icon="icon.svg"
+order=20
+```
 
-## Board simulator
-
-Free-movement sandbox used to explore the board and the pieces. Open
-`games/simulator/presentation/simulator_main.tscn` in the editor and press
-**F6**.
-
-- 8x8 board with light and dark squares (a1 is dark, as in checkers).
-- Four pieces starting on a1, c1, e1 and g1.
-- Any piece can move to any of the 64 squares, including light squares.
-- Several pieces can share a square (stacking).
-
-| Action | Input |
-| --- | --- |
-| Select the top piece of a square | Left click / tap |
-| Move only the selected piece | Left click / tap on any other square |
-| Move a whole stack (or a single piece) | Press, drag and drop on another square |
-| Walk down a stack, then deselect | Left click / tap the selected square again |
-| Cancel the selection | Right click or `Esc` |
-| Restore the initial position | **Reiniciar** button |
+Paths in the manifest are relative to the game folder. A folder without a
+valid manifest is skipped. Today the console scans `res://games`; the same
+discovery code accepts any folder, so downloaded games can live elsewhere
+later.
 
 ## Requirements
 
@@ -63,9 +52,8 @@ Free-movement sandbox used to explore the board and the pieces. Open
 godot --path .
 ```
 
-Or open `project.godot` in the Godot editor and press **F5**. The app opens
-the Tower menu (`run/main_scene` in `project.godot`). To run another game,
-open its main scene in the editor and press **F6**.
+Or open `project.godot` in the Godot editor and press **F5**. To run one
+game directly, open its entry scene and press **F6**.
 
 ## Tests
 
@@ -88,55 +76,50 @@ written to `reports/`.
 
 ## Architecture
 
-A single Godot project. Shared board code lives in `core/`; each game lives in
-its own folder under `games/` and depends only on `core/`.
+A single Godot project. Shared code lives in `core/` and `console/`; each
+game lives in its own folder under `games/` and depends only on `core/`
+(plus `ConsoleScenes` to return to the collection).
 
 ```
+console/                Collection menu and console texts.
 core/
-  domain/         Board, pieces (with optional side), moves, MoveRules. No nodes.
-  application/    PlayableBoard contract and the simulator's GameSession.
-  presentation/   Board layout, colors, pointer gestures, drag paths, BoardView.
-games/
-  simulator/      Free-movement rules, initial setup, scene, HUD and texts.
-  tower/
-    domain/       Setup, rules, development rule, end-of-game detection.
-    application/  TowerMatch: turns, selection, undo, reset, result.
-    presentation/ Menu, match screen, rules and end dialogs, texts.
+  domain/               Board, pieces, moves, MoveRules. No nodes.
+  application/          PlayableBoard contract, game descriptor and catalog.
+  presentation/         Board layout, colors, gestures, drag paths, BoardView.
+games/<game>/           One folder per game (see Game packages).
 tests/
-  core/           Suites for core/, independent of any game.
-  games/<game>/   Suites for each game.
+  core/                 Suites for core/, independent of any game.
+  games/<game>/         Suites for each game.
+  fixtures/             Sample game folders for catalog tests.
 ```
 
 - `BoardState` stores, for each square, a stack of piece ids (bottom to top),
-  and can be duplicated for undo history.
+  and can be duplicated for undo history and rule simulation.
 - `MoveRules` is the abstract contract for move validation. Each game provides
-  its own implementation (`SandboxMoveRules`, `TowerRules`).
-- `Move` carries the pieces, origin and the path of squares walked (a single
-  square for direct moves) so it can be validated against any board snapshot
-  (for example, a move received from a server).
+  its own implementation.
+- `Move` carries the pieces, origin and the path of squares walked.
 - `PlayableBoard` is what `BoardView` renders: the board, the selection and
-  which squares can be dragged. `GameSession` (simulator) and `TowerMatch`
-  (Tower) implement it. An online version can provide the same API while
-  delegating moves to a server.
-- `BoardView` only renders and reports clicks and drags; it never changes the
-  game state.
+  which squares can be dragged. Each game implements it.
+- `BoardView` only renders and reports clicks and drags; games can tint
+  squares through `set_marked_squares`.
+- `GameCatalog` discovers games from their manifests.
 - Class names are global in Godot, so game-specific classes are prefixed with
-  the game name (`SimulatorHud`, `TowerMatch`, ...).
+  the game name (`TowerMatch`, `PulaCelaMatch`, ...).
 
 ## Adding a game
 
-1. Create `games/<game>/domain/` with a `MoveRules` implementation and a
-   setup that builds the initial `BoardState`.
-2. Create `games/<game>/application/` with a `PlayableBoard` implementation
-   (or reuse `GameSession`).
-3. Create `games/<game>/presentation/` with scenes that bind it to a
-   `BoardView`.
-4. Add tests under `tests/games/<game>/`.
+1. Create `games/<game_id>/` with `game.cfg` and `icon.svg`.
+2. Add `domain/` with a `MoveRules` implementation and a setup.
+3. Add `application/` with a `PlayableBoard` implementation.
+4. Add `presentation/` with the entry scene named in the manifest; its exit
+   button returns to `ConsoleScenes.COLLECTION_MENU`.
+5. Add tests under `tests/games/<game_id>/`.
 
 ## Roadmap
 
-1. Local PC board simulator.
-2. Tower, local two-player (current).
-3. Online PC version (Web export and/or networked session).
-4. Mobile version (Android/iOS export; the UI already uses tap-friendly input
+1. Local board simulator.
+2. Tower and Pula-Cela, local two-player (current).
+3. Downloadable game packages.
+4. Online PC version (Web export and/or networked session).
+5. Mobile version (Android/iOS export; the UI already uses tap-friendly input
    and the GL Compatibility renderer).

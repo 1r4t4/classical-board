@@ -7,6 +7,7 @@ extends RefCounted
 const TITLE: String = "Simulador de Tabuleiro"
 const INSTRUCTIONS: String = "Clique em uma peça e depois em qualquer casa para mover só a peça de cima. Arraste para mover a pilha inteira. Clique de novo na mesma casa para alternar entre as peças da pilha. Botão direito ou Esc cancela a seleção."
 const RESET_BUTTON: String = "Reiniciar"
+const EXIT_BUTTON: String = "Sair"
 const READY_STATUS: String = "Selecione uma peça."
 const DESELECTED_STATUS: String = "Seleção cancelada."
 const RESET_STATUS: String = "Tabuleiro reiniciado."

@@ -1,7 +1,8 @@
 # Tower
 
-First game of the Classical Board collection: a local two-player game, one
+A game of the Classical Board collection: a local two-player game, one
 side with dark pieces and the other with light pieces. Dark moves first.
+The package manifest is `game.cfg` and the collection icon is `icon.svg`.
 
 ## Rules
 

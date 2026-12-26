@@ -19,6 +19,7 @@ func _ready() -> void:
 	_board_view.stack_dragged.connect(_on_stack_dragged)
 	_board_view.cancel_requested.connect(_on_cancel_requested)
 	_hud.reset_requested.connect(_on_reset_requested)
+	_hud.exit_requested.connect(_on_exit_requested)
 
 
 ## Cancels the selection when the "ui_cancel" action (Esc) is pressed.
@@ -53,6 +54,11 @@ func _on_cancel_requested() -> void:
 func _on_reset_requested() -> void:
 	_session.reset()
 	_hud.show_status(SimulatorText.RESET_STATUS)
+
+
+## Returns to the console's collection menu.
+func _on_exit_requested() -> void:
+	get_tree().change_scene_to_file(ConsoleScenes.COLLECTION_MENU)
 
 
 ## Shows the status message for [param outcome]. [param moving_piece_ids]

@@ -1,6 +1,6 @@
 class_name TowerMenu
 extends Control
-## Start menu of Tower: play, read the rules, or quit the app.
+## Start menu of Tower: play, read the rules, or go back to the collection.
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _play_button: Button = %PlayButton
@@ -28,6 +28,6 @@ func _on_play_pressed() -> void:
 	get_tree().change_scene_to_file(TowerScenes.MATCH)
 
 
-## Closes the application.
+## Returns to the console's collection menu.
 func _on_quit_pressed() -> void:
-	get_tree().quit()
+	get_tree().change_scene_to_file(ConsoleScenes.COLLECTION_MENU)
