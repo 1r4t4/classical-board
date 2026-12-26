@@ -43,7 +43,7 @@ enum EdgeHighlight {
 }
 
 const HIGHLIGHTED_EDGE_ROWS: int = 2
-const EDGE_STRIP_RATIO: float = 0.3
+const EDGE_STRIP_RATIO: float = 0.12
 
 var _playable: PlayableBoard
 var _layout: BoardLayout = BoardLayout.new(Vector2.ZERO)
