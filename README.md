@@ -5,42 +5,6 @@ colors. Each game keeps the board and the pieces but has its own rules.
 
 Current version: **1.0.0** (`application/config/version` in `project.godot`).
 
-## Language
-
-The playable interface is in Brazilian Portuguese. That is a deliberate
-choice to value Brazilian game-development culture. Source code, comments,
-tests and this repository stay in English, so the project remains easy to
-read and contribute to internationally.
-
-### TODO: English interface
-
-Contributions for an English version of the player-facing texts are welcome.
-Today those strings live in:
-
-- `console/console_text.gd`
-- `games/tower/presentation/tower_text.gd`
-- `games/pula_cela/presentation/pula_cela_text.gd`
-- `games/simulator/presentation/simulator_text.gd`
-
-A natural next step is to move them to Godot translation files, keep
-Brazilian Portuguese as the fallback, and add English as a second locale.
-The project already reserves this configuration in `project.godot`:
-
-```
-[internationalization]
-
-locale/fallback="pt_BR"
-```
-
-When English translations exist, they can be registered like this:
-
-```
-[internationalization]
-
-locale/translations=PackedStringArray("res://locale/classical_board.en.translation")
-locale/fallback="pt_BR"
-```
-
 The app opens on the collection menu, which discovers every installed game
 and shows its icon and name. **Sair** inside a game returns to the
 collection.
@@ -202,6 +166,43 @@ tests/
 4. Online PC version (Web export and/or networked session).
 5. Mobile version (Android/iOS export; the UI already uses tap-friendly input
    and the GL Compatibility renderer).
+
+
+## Language
+
+The playable interface is in Brazilian Portuguese. That is a deliberate
+choice to value Brazilian game-development culture. Source code, comments,
+tests and this repository stay in English, so the project remains easy to
+read and contribute to internationally.
+
+### TODO: English interface
+
+Contributions for an English version of the player-facing texts are welcome.
+Today those strings live in:
+
+- `console/console_text.gd`
+- `games/tower/presentation/tower_text.gd`
+- `games/pula_cela/presentation/pula_cela_text.gd`
+- `games/simulator/presentation/simulator_text.gd`
+
+A natural next step is to move them to Godot translation files, keep
+Brazilian Portuguese as the fallback, and add English as a second locale.
+The project already reserves this configuration in `project.godot`:
+
+```
+[internationalization]
+
+locale/fallback="pt_BR"
+```
+
+When English translations exist, they can be registered like this:
+
+```
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/classical_board.en.translation")
+locale/fallback="pt_BR"
+```
 
 ## License
 

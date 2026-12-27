@@ -54,6 +54,15 @@ func test_presets_exclude_development_folders() -> void:
 		assert_str(exclude_filter).contains("scripts/*")
 
 
+## The Windows executable embeds the board ICO instead of the engine default icon.
+func test_windows_preset_uses_the_board_icon() -> void:
+	var presets: ConfigFile = _load_presets()
+
+	assert_bool(bool(presets.get_value("preset.1.options", "application/modify_resources"))).is_true()
+	assert_str(str(presets.get_value("preset.1.options", "application/icon"))).is_equal("res://icon.ico")
+	assert_bool(FileAccess.file_exists("res://icon.ico")).is_true()
+
+
 ## Game manifests are not Godot resources, so every preset must pack *.cfg files.
 func test_presets_include_game_manifests() -> void:
 	var presets: ConfigFile = _load_presets()
