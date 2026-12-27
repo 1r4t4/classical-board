@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Classical Board"
 config/description="Multiple games played on the classic 64-square checkers board."
-config/version="1.0.0"
+config/version="1.0.1"
 run/main_scene="res://console/collection_menu.tscn"
 config/icon="res://icon.svg"
 config/windows_native_icon="res://icon.ico"

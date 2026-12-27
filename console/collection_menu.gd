@@ -37,6 +37,7 @@ func _ready() -> void:
 	_previous_button.text = ConsoleText.PREVIOUS_PAGE
 	_next_button.text = ConsoleText.NEXT_PAGE
 	_quit_button.text = ConsoleText.QUIT_BUTTON
+	_quit_button.visible = ConsoleQuit.can_quit_application()
 	_previous_button.pressed.connect(_on_previous_pressed)
 	_next_button.pressed.connect(_on_next_pressed)
 	_quit_button.pressed.connect(_on_quit_pressed)
@@ -145,6 +146,6 @@ func _on_game_selected(game: GameDescriptor) -> void:
 	get_tree().change_scene_to_file(game.entry_scene)
 
 
-## Closes the application.
+## Closes the application on desktop. On the web the button stays hidden.
 func _on_quit_pressed() -> void:
-	get_tree().quit()
+	ConsoleQuit.request_quit(get_tree())
