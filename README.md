@@ -3,6 +3,8 @@
 A console for games played on the classic 64-square board with alternating
 colors. Each game keeps the board and the pieces but has its own rules.
 
+Current version: **1.0.0** (`application/config/version` in `project.godot`).
+
 The app opens on the collection menu, which discovers every installed game
 and shows its icon and name. **Sair** inside a game returns to the
 collection.
@@ -123,3 +125,8 @@ tests/
 4. Online PC version (Web export and/or networked session).
 5. Mobile version (Android/iOS export; the UI already uses tap-friendly input
    and the GL Compatibility renderer).
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
+Copyright (c) 2026 Iratã Campos.
