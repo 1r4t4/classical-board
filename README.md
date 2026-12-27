@@ -5,42 +5,6 @@ colors. Each game keeps the board and the pieces but has its own rules.
 
 Current version: **1.0.0** (`application/config/version` in `project.godot`).
 
-## Language
-
-The playable interface is in Brazilian Portuguese. That is a deliberate
-choice to value Brazilian game-development culture. Source code, comments,
-tests and this repository stay in English, so the project remains easy to
-read and contribute to internationally.
-
-### TODO: English interface
-
-Contributions for an English version of the player-facing texts are welcome.
-Today those strings live in:
-
-- `console/console_text.gd`
-- `games/tower/presentation/tower_text.gd`
-- `games/pula_cela/presentation/pula_cela_text.gd`
-- `games/simulator/presentation/simulator_text.gd`
-
-A natural next step is to move them to Godot translation files, keep
-Brazilian Portuguese as the fallback, and add English as a second locale.
-The project already reserves this configuration in `project.godot`:
-
-```
-[internationalization]
-
-locale/fallback="pt_BR"
-```
-
-When English translations exist, they can be registered like this:
-
-```
-[internationalization]
-
-locale/translations=PackedStringArray("res://locale/classical_board.en.translation")
-locale/fallback="pt_BR"
-```
-
 The app opens on the collection menu, which discovers every installed game
 and shows its icon and name. **Sair** inside a game returns to the
 collection.
@@ -112,6 +76,47 @@ Run the full suite headless (installs the addon automatically if missing):
 Set `GODOT_BIN` if the Godot binary is not on `PATH` as `godot`. Reports are
 written to `reports/`.
 
+## Export
+
+Desktop and web packages are produced from the presets in
+`export_presets.cfg`. Install the Godot 4.8 export templates first
+(**Editor > Manage Export Templates**), then run:
+
+```bash
+./scripts/export_builds.sh
+```
+
+The script writes:
+
+- `build/dist/classical-board-<version>-linux-x86_64.tar.gz`
+- `build/dist/classical-board-<version>-windows-x86_64.zip`
+- `build/dist/classical-board-<version>-web.zip`
+- unpacked web files in `build/web/`
+
+`build/` stays out of git. Desktop archives and the playable web link are
+meant for GitHub Releases and GitHub Pages, not for the source tree.
+
+On Linux, install the applications-menu launcher after extracting the
+archive:
+
+```bash
+./install_linux_desktop.sh
+```
+
+That writes `~/.local/share/applications/tabuleiro-classico-app.desktop` and the
+hicolor icon, so **Tabuleiro clássico** appears in the Ubuntu program
+menu. The raw `.x86_64` file still looks like a generic executable in the
+file manager; use the `.desktop` shortcut instead.
+
+To try the web build locally:
+
+```bash
+python3 -m http.server 8000 --directory build/web
+```
+
+Then open `http://127.0.0.1:8000`. The web preset keeps thread support off,
+so GitHub Pages can host it without extra HTTP headers.
+
 ## Architecture
 
 A single Godot project. Shared code lives in `core/` and `console/`; each
@@ -161,6 +166,43 @@ tests/
 4. Online PC version (Web export and/or networked session).
 5. Mobile version (Android/iOS export; the UI already uses tap-friendly input
    and the GL Compatibility renderer).
+
+
+## Language
+
+The playable interface is in Brazilian Portuguese. That is a deliberate
+choice to value Brazilian game-development culture. Source code, comments,
+tests and this repository stay in English, so the project remains easy to
+read and contribute to internationally.
+
+### TODO: English interface
+
+Contributions for an English version of the player-facing texts are welcome.
+Today those strings live in:
+
+- `console/console_text.gd`
+- `games/tower/presentation/tower_text.gd`
+- `games/pula_cela/presentation/pula_cela_text.gd`
+- `games/simulator/presentation/simulator_text.gd`
+
+A natural next step is to move them to Godot translation files, keep
+Brazilian Portuguese as the fallback, and add English as a second locale.
+The project already reserves this configuration in `project.godot`:
+
+```
+[internationalization]
+
+locale/fallback="pt_BR"
+```
+
+When English translations exist, they can be registered like this:
+
+```
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/classical_board.en.translation")
+locale/fallback="pt_BR"
+```
 
 ## License
 
