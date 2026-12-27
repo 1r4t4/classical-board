@@ -112,6 +112,35 @@ Run the full suite headless (installs the addon automatically if missing):
 Set `GODOT_BIN` if the Godot binary is not on `PATH` as `godot`. Reports are
 written to `reports/`.
 
+## Export
+
+Desktop and web packages are produced from the presets in
+`export_presets.cfg`. Install the Godot 4.8 export templates first
+(**Editor > Manage Export Templates**), then run:
+
+```bash
+./scripts/export_builds.sh
+```
+
+The script writes:
+
+- `build/dist/classical-board-<version>-linux-x86_64.tar.gz`
+- `build/dist/classical-board-<version>-windows-x86_64.zip`
+- `build/dist/classical-board-<version>-web.zip`
+- unpacked web files in `build/web/`
+
+`build/` stays out of git. Desktop archives and the playable web link are
+meant for GitHub Releases and GitHub Pages, not for the source tree.
+
+To try the web build locally:
+
+```bash
+python3 -m http.server 8000 --directory build/web
+```
+
+Then open `http://127.0.0.1:8000`. The web preset keeps thread support off,
+so GitHub Pages can host it without extra HTTP headers.
+
 ## Architecture
 
 A single Godot project. Shared code lives in `core/` and `console/`; each
