@@ -3,7 +3,7 @@
 A console for games played on the classic 64-square board with alternating
 colors. Each game keeps the board and the pieces but has its own rules.
 
-Current version: **1.0.0** (`application/config/version` in `project.godot`).
+Current version: **1.0.1** (`application/config/version` in `project.godot`).
 
 The app opens on the collection menu, which discovers every installed game
 and shows its icon and name. **Sair** inside a game returns to the
