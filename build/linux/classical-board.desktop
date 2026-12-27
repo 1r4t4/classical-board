@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Tabuleiro clássico
+Comment=Jogos no tabuleiro clássico de 64 casas
+Exec=@EXEC@
+Icon=@ICON@
+Terminal=false
+Categories=Game;BoardGame;
+StartupWMClass=Classical Board
+StartupNotify=false
