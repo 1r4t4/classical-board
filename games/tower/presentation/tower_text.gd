@@ -4,18 +4,18 @@ extends RefCounted
 ##
 ## Centralized here so they can later be moved to Godot translation files.
 
-const GAME_TITLE: String = "Torre"
+const GAME_TITLE: String = "Torre Maluca"
 const PLAY_BUTTON: String = "Jogar"
 const RULES_BUTTON: String = "Regra"
 const QUIT_BUTTON: String = "Sair"
 const RESTART_BUTTON: String = "Reiniciar"
 const UNDO_BUTTON: String = "Voltar"
-const RULES_TITLE: String = "Regras da Torre"
+const RULES_TITLE: String = "Regras da Torre Maluca"
 const UNDERSTOOD_BUTTON: String = "Entendido"
 const END_TITLE: String = "Fim de jogo"
 const HANDSHAKE_BUTTON: String = "Apertar as mãos"
 
-const RULES_TEXT: String = """Torre é jogada por duas pessoas, uma com as peças escuras e outra com as claras. As escuras começam.
+const RULES_TEXT: String = """Torre Maluca é jogada por duas pessoas, uma com as peças escuras e outra com as claras. As escuras começam.
 
 Início: cada jogador tem 12 peças, nas 6 casas centrais (colunas b a g) da sua primeira e da sua segunda fileira.
 

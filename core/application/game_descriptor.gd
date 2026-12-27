@@ -6,7 +6,7 @@ extends RefCounted
 ## can list and launch games without knowing anything about their code:
 ## [codeblock]
 ## [game]
-## name="Torre"
+## name="Torre Maluca"
 ## entry_scene="presentation/tower_menu.tscn"
 ## icon="icon.svg"
 ## order=10
