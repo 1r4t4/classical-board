@@ -24,7 +24,7 @@ func test_tower_descriptor_fields() -> void:
 	var tower: GameDescriptor = GameDescriptor.load_from_folder("res://games/tower")
 
 	assert_str(tower.id).is_equal("tower")
-	assert_str(tower.display_name).is_equal("Torre")
+	assert_str(tower.display_name).is_equal("Torre Maluca")
 	assert_str(tower.entry_scene).is_equal("res://games/tower/presentation/tower_menu.tscn")
 	assert_object(tower.load_icon()).is_not_null()
 
