@@ -132,6 +132,18 @@ The script writes:
 `build/` stays out of git. Desktop archives and the playable web link are
 meant for GitHub Releases and GitHub Pages, not for the source tree.
 
+On Linux, install the applications-menu launcher after extracting the
+archive:
+
+```bash
+./install_linux_desktop.sh
+```
+
+That writes `~/.local/share/applications/tabuleiro-classico-app.desktop` and the
+hicolor icon, so **Tabuleiro clássico** appears in the Ubuntu program
+menu. The raw `.x86_64` file still looks like a generic executable in the
+file manager; use the `.desktop` shortcut instead.
+
 To try the web build locally:
 
 ```bash

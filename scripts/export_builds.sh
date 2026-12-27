@@ -29,11 +29,20 @@ cd "${project_root}"
 "${godot_bin}" --headless --path . --export-release "Windows" "build/windows/classical-board.exe"
 "${godot_bin}" --headless --path . --export-release "Web" "build/web/index.html"
 
+cp "${project_root}/linux/classical-board.png" "${linux_dir}/classical-board.png"
+cp "${project_root}/linux/classical-board.desktop" "${linux_dir}/classical-board.desktop"
+cp "${project_root}/scripts/install_linux_desktop.sh" "${linux_dir}/install_linux_desktop.sh"
+chmod +x "${linux_dir}/install_linux_desktop.sh"
+
 linux_archive="${dist_dir}/classical-board-${version}-linux-x86_64.tar.gz"
 windows_archive="${dist_dir}/classical-board-${version}-windows-x86_64.zip"
 web_archive="${dist_dir}/classical-board-${version}-web.zip"
 
-tar -C "${linux_dir}" -czf "${linux_archive}" classical-board.x86_64
+tar -C "${linux_dir}" -czf "${linux_archive}" \
+  classical-board.x86_64 \
+  classical-board.png \
+  classical-board.desktop \
+  install_linux_desktop.sh
 (
   cd "${windows_dir}"
   zip -q -r "${windows_archive}" classical-board.exe
